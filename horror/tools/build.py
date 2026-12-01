@@ -164,6 +164,78 @@ def parse(script):
     return events
 
 
+# ---- 字幕 ----
+SUB_MAX = 22          # 1枚に出す最大文字数（読点で区切る）
+SUB_COLORS = {"青山": "&H00A8D8E8"}   # 話者ごとの色（ASS は &HAABBGGRR）。語りは白
+
+
+RUBY = re.compile(r"《(.+?)\|(.+?)》")   # 《字幕の表記|読み方》
+
+
+def spoken(text):
+    return RUBY.sub(lambda m: m[2], text)
+
+
+def shown(text):
+    return RUBY.sub(lambda m: m[1], text)
+
+
+def split_caption(text):
+    """読点・句点で区切り、SUB_MAX 文字までにまとめる"""
+    pieces = [p for p in re.split(r"(?<=[、。？！])", text) if p]
+    chunks, cur = [], ""
+    for p in pieces:
+        if cur and (len(cur) + len(p) > SUB_MAX or cur.endswith(("。", "？", "！"))):
+            chunks.append(cur)
+            cur = p
+        else:
+            cur += p
+    if cur:
+        chunks.append(cur)
+    return [c.rstrip("、。") or c for c in chunks]
+
+
+def caption_cues(start, clip_sec, text, speaker):
+    """台詞の音声の長さを、文字数に比例して各字幕に割り当てる"""
+    head, tail = 0.1, 0.35
+    body = max(0.5, clip_sec - head - tail)
+    chunks = split_caption(text)
+    total = sum(len(c) for c in chunks)
+    t, cues = start + head, []
+    for c in chunks:
+        d = body * len(c) / total
+        cues.append((t, t + d + (tail if c is chunks[-1] else 0), c, speaker))
+        t += d
+    return cues
+
+
+def ts(sec, sep):
+    """SRT（sep=','、ミリ秒）と ASS（sep='.'、1/100秒）の時刻表記"""
+    unit = 1000 if sep == "," else 100
+    n = int(round(sec * unit))
+    whole, frac = divmod(n, unit)
+    h, r = divmod(whole, 3600)
+    m, s = divmod(r, 60)
+    return f"{h:02d}:{m:02d}:{s:02d}{sep}{frac:0{3 if sep == ',' else 2}d}"
+
+
+def write_subtitles(cues, srt_path, ass_path):
+    srt = [f"{i}\n{ts(a, ',')} --> {ts(b, ',')}\n{text}\n" for i, (a, b, text, _) in enumerate(cues, 1)]
+    srt_path.write_text("\n".join(srt))
+    ass = [
+        "[Script Info]", "ScriptType: v4.00+", f"PlayResX: {W}", f"PlayResY: {H}", "",
+        "[V4+ Styles]",
+        "Format: Name, Fontname, Fontsize, PrimaryColour, OutlineColour, BackColour, Bold, Alignment, "
+        "BorderStyle, Outline, Shadow, MarginL, MarginR, MarginV",
+        "Style: Default,IPAGothic,54,&H00F0F0F0,&H00000000,&H80000000,0,2,1,3.5,1.5,80,80,70", "",
+        "[Events]", "Format: Layer, Start, End, Style, Text",
+    ]
+    for a, b, text, sp in cues:
+        color = f"{{\\c{SUB_COLORS[sp]}&}}" if sp in SUB_COLORS else ""
+        ass.append(f"Dialogue: 0,{ts(a, '.')},{ts(b, '.')},Default,{{\\fad(120,120)}}{color}{text}")
+    ass_path.write_text("\n".join(ass) + "\n")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("script")
@@ -185,14 +257,15 @@ def main():
 
     # ---- タイムラインを組む ----
     t = 0.0
-    voice_clips, se_clips, bgm_marks, segments, titles = [], [], [], [], []
+    voice_clips, se_clips, bgm_marks, segments, titles, cues = [], [], [], [], [], []
     used_speakers = set()
     for ev in parse(script):
         kind = ev[0]
         if kind == "say":
             used_speakers.add(SPEAKERS[ev[1]][1])
-            clip = tts(ev[2], ev[1], cache, ev[3])
+            clip = tts(spoken(ev[2]), ev[1], cache, ev[3])
             voice_clips.append((t, clip))
+            cues += caption_cues(t, len(clip) / SR, shown(ev[2]), ev[1])
             t += len(clip) / SR
         elif kind == "pause":
             t += ev[1]
@@ -283,7 +356,10 @@ def main():
     for st, text in titles:
         a = f"if(lt(t,{st}+1),(t-{st}),if(lt(t,{st}+4),1,({st}+5-t)))"
         look += (f",drawtext=fontfile={FONT}:text='{text}':fontsize=46:fontcolor=0xDDDDDD"
-                 f":x=(w-text_w)/2:y=h-150:enable='between(t,{st},{st}+5)':alpha='{a}'")
+                 f":x=(w-text_w)/2:y=h-260:enable='between(t,{st},{st}+5)':alpha='{a}'")
+    srt_path, ass_path = out / "subtitles.srt", work / "subtitles.ass"
+    write_subtitles(cues, srt_path, ass_path)
+    look += f",ass={ass_path}"     # 字幕はざらつきの後に重ねて、くっきり読めるようにする
     video = out / "video.mp4"
     run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(lst),
          "-i", str(mix_wav), "-vf", look, "-map", "0:v", "-map", "1:a",
