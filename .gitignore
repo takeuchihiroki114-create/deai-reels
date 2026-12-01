@@ -2,3 +2,4 @@ build/
 node_modules/
 horror/build/
 horror/output/*/video*.mp4
+__pycache__/
