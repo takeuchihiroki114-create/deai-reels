@@ -46,7 +46,8 @@ MODS = {
 }
 # 声のエコー：一回だけ跳ね返る音より、短い反射を重ねたほうが部屋で話しているように聞こえる
 VOICE_FX = "aecho=0.8:0.7:23|41|67:0.16|0.11|0.07"
-BGM_GAIN = 0.10      # 約 -20dB（ナレーションより十分小さく）
+BGM_DB = -18         # BGM はナレーションより 18dB 小さく（聞こえるけれど邪魔しない）
+LOUDNESS = -16       # 仕上げの音量（LUFS）。YouTube の基準 -14 より少し控えめ
 SE_GAIN = 0.8
 FADE_IN, FADE_OUT = 2.0, 1.0
 
@@ -239,7 +240,8 @@ def write_subtitles(cues, srt_path, ass_path):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("script")
-    ap.add_argument("--bgm", default="bgm/gen_drone.wav")
+    ap.add_argument("--bgm", default="bgm/gen_eerie.wav")
+    ap.add_argument("--audio-only", action="store_true", help="音だけ作って確認する（output/<作品名>/audio_preview.mp3）")
     args = ap.parse_args()
 
     script = (ROOT / args.script).resolve() if not Path(args.script).is_absolute() else Path(args.script)
@@ -323,10 +325,27 @@ def main():
         else:
             last = i
         level = target
-    mix = voice + se + bgm * gain * BGM_GAIN
+    speech = np.abs(voice) > 0.01
+    voice_rms = np.sqrt(np.mean(voice[speech] ** 2)) if speech.any() else 0.1
+    bgm_rms = np.sqrt(np.mean(bgm ** 2)) + 1e-9
+    bgm_gain = voice_rms / bgm_rms * 10 ** (BGM_DB / 20)
+    mix = voice + se + bgm * gain * bgm_gain
     mix = mix / (np.max(np.abs(mix)) + 1e-9) * 0.89
     mix_wav = work / "mix.wav"
-    write_wav(mix_wav, mix[: int(SR * total)])
+    write_wav(mix_raw := work / "mix_raw.wav", mix[: int(SR * total)])
+    # 全体の音量をそろえる（2回に分けて測ってから、同じ割合で上げ下げする＝静かな間はそのまま静か）
+    meas = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(mix_raw), "-af",
+                           f"loudnorm=I={LOUDNESS}:TP=-1.5:LRA=20:print_format=json", "-f", "null", "-"],
+                          capture_output=True, text=True).stderr
+    m = json.loads(meas[meas.rindex("{"):meas.rindex("}") + 1])
+    run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(mix_raw), "-af",
+         f"loudnorm=I={LOUDNESS}:TP=-1.5:LRA=20:linear=true:measured_I={m['input_i']}:measured_TP={m['input_tp']}"
+         f":measured_LRA={m['input_lra']}:measured_thresh={m['input_thresh']}:offset={m['target_offset']}",
+         "-ar", str(SR), "-ac", "1", str(mix_wav)])
+    if args.audio_only:
+        run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(mix_wav), "-b:a", "160k", str(out / "audio_preview.mp3")])
+        print("音だけ:", (out / "audio_preview.mp3").relative_to(ROOT))
+        return
 
     # ---- 映像（画像ごとにゆっくりズーム → まとめて色・ざらつき・四すみ） ----
     seg_files = []

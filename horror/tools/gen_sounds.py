@@ -103,3 +103,77 @@ fade = int(SR * 2)
 x[:fade] *= np.linspace(0, 1, fade)
 x[-fade:] *= np.linspace(1, 0, fade)
 save(bgm / "gen_drone.wav", x, peak=0.8)
+
+
+# ---- 不気味なBGM（120秒・ループ用）：狂ったオルゴール＋不協和音のうねり＋低いうなり＋逆再生のスーッという音 ----
+def conv_reverb(x, seconds=3.0, wet=0.45, seed=5):
+    r = np.random.default_rng(seed)
+    n = int(SR * seconds)
+    ir = r.standard_normal(n) * np.exp(-np.arange(n) / SR * 6.9 / seconds)
+    ir = lowpass(ir, 5000)
+    L = len(x) + n
+    y = np.fft.irfft(np.fft.rfft(x, L) * np.fft.rfft(ir, L), L)[: len(x)]
+    y /= np.max(np.abs(y)) + 1e-9
+    return (1 - wet) * x / (np.max(np.abs(x)) + 1e-9) + wet * y
+
+
+r = np.random.default_rng(13)
+LEN = 120
+n = SR * LEN
+t = np.arange(n) / SR
+
+# 低いうなり（少しずらした音でゆっくり揺れる）
+low = sum(a * np.sin(2 * np.pi * f * t + r.uniform(0, 6)) for f, a in [(41.2, 1.0), (41.6, 0.8), (61.7, 0.35), (87.3, 0.2)])
+low *= 0.7 + 0.3 * np.sin(2 * np.pi * t / 13)
+
+# 不協和音のうねり（短2度・増4度がぶつかる和音が、ゆっくり出入りする）
+pad = np.zeros(n)
+for f, period, phase in [(233.1, 23, 0.0), (246.9, 29, 1.7), (329.6, 31, 3.1), (466.2, 37, 4.4), (698.5, 41, 2.2)]:
+    tone = np.sin(2 * np.pi * f * t) + 0.3 * np.sin(2 * np.pi * f * 2.003 * t)
+    swell = np.clip(np.sin(2 * np.pi * t / period + phase), 0, 1) ** 2
+    pad += tone * swell * 0.18
+pad = lowpass(pad, 1800)
+
+# 音程の狂ったオルゴール（ぽつり、ぽつりと鳴る）
+box = np.zeros(n)
+notes = [440.0, 523.3, 622.3, 659.3, 740.0, 880.0, 1046.5, 1244.5]
+pos = 3.0
+while pos < LEN - 4:
+    k = int(SR * 2.5)
+    tt = np.arange(k) / SR
+    f = r.choice(notes) * 2 ** (r.uniform(-0.45, 0.45) / 12)    # わずかに音を外す
+    note = (np.sin(2 * np.pi * f * tt) + 0.35 * np.sin(2 * np.pi * f * 3.98 * tt) * np.exp(-tt * 9)) * np.exp(-tt * 2.6)
+    i = int(SR * pos)
+    box[i:i + k] += note[: n - i] * r.uniform(0.5, 1.0)
+    if r.random() < 0.35:                                     # ときどき2音続ける
+        j = i + int(SR * r.uniform(0.25, 0.45))
+        f2 = r.choice(notes) * 2 ** (r.uniform(-0.45, 0.45) / 12)
+        box[j:j + k] += (np.sin(2 * np.pi * f2 * tt) * np.exp(-tt * 2.6))[: n - j] * 0.6
+    pos += r.uniform(3.5, 8.5)
+
+# 逆再生のような「スーッ」と、金属をこするような音（まれに）
+fx = np.zeros(n)
+for start in r.uniform(10, LEN - 10, 5):
+    k = int(SR * 3.5)
+    sw = lowpass(r.standard_normal(k), 2500, highpass=300) * np.linspace(0, 1, k) ** 3
+    i = int(SR * start)
+    fx[i:i + k] += sw * 0.5
+for start in r.uniform(15, LEN - 10, 3):
+    k = int(SR * 4)
+    tt = np.arange(k) / SR
+    f0 = r.uniform(900, 1400)
+    scrape = np.sin(2 * np.pi * (f0 * tt + 40 * np.sin(2 * np.pi * 0.7 * tt))) * np.sin(np.pi * tt / 4) ** 2
+    scrape += lowpass(r.standard_normal(k), 4000, highpass=1500) * 0.4 * np.sin(np.pi * tt / 4) ** 2
+    i = int(SR * start)
+    fx[i:i + k] += scrape * 0.12
+
+
+def norm(x):
+    return x / (np.max(np.abs(x)) + 1e-9)
+
+
+mix = 0.55 * norm(low) + 0.45 * norm(pad) + 0.5 * norm(conv_reverb(box, 3.5, 0.55)) + 0.35 * norm(conv_reverb(fx, 2.5, 0.5, 9))
+fade = int(SR * 3)
+mix[:fade] *= np.linspace(0, 1, fade)
+mix[-fade:] *= np.linspace(1, 0, fade)
+save(bgm / "gen_eerie.wav", mix, peak=0.85)
