@@ -15,7 +15,7 @@ from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont
 
 W, H = 1280, 720
 ROOT = Path(__file__).resolve().parent.parent
-MAIN_FONT = ROOT / "fonts/ShipporiMinchoB1-ExtraBold.ttf"
+MAIN_FONT = ROOT / "fonts/YujiBoku-Regular.ttf"  # 筆文字。明朝にするなら --font ShipporiMinchoB1-ExtraBold.ttf
 SUB_FONT = ROOT / "fonts/DelaGothicOne-Regular.ttf"
 TINTS = {  # 影の色, 明るい部分の色
     "purple": ((25, 0, 35), (235, 120, 255)),
@@ -66,6 +66,29 @@ def distress(mask):
     return Image.fromarray((m * (1 - 0.85 * holes) * 255).clip(0, 255).astype(np.uint8))
 
 
+def add_drips(mask, count=9):
+    """文字の下のふちから、血がたれたような線をのばす"""
+    m = np.asarray(mask) > 128
+    edge = m[:-4] & ~m[4:]          # すぐ下が空いている＝下のふち
+    ys, xs = np.nonzero(edge)
+    if len(xs) == 0:
+        return mask
+    d = ImageDraw.Draw(mask)
+    used = []
+    for i in rng.permutation(len(xs)):
+        x, y = int(xs[i]), int(ys[i])
+        if any(abs(x - u) < 40 for u in used) or y > H * 0.9:
+            continue
+        used.append(x)
+        w = int(rng.uniform(7, 15))
+        L = int(rng.uniform(30, 120))
+        d.rounded_rectangle((x - w // 2, y - 2, x + w // 2, y + L), radius=w // 2, fill=255)
+        d.ellipse((x - w * 0.8, y + L - w * 0.9, x + w * 0.8, y + L + w * 0.7), fill=255)
+        if len(used) >= count:
+            break
+    return mask
+
+
 def big_text(canvas, chars, layout):
     mask = Image.new("L", (W, H), 0)
     d = ImageDraw.Draw(mask)
@@ -90,11 +113,9 @@ def big_text(canvas, chars, layout):
         pos.append((chars, ((W - (r - l)) / 2 - l, H * 0.58 - (t + b) / 2), font))
     for text, xy, font in pos:
         d.text(xy, text, font=font, fill=255)
+    mask = add_drips(mask)
     fill = distress(mask)
-    outline = Image.new("L", (W, H), 0)
-    od = ImageDraw.Draw(outline)
-    for text, xy, font in pos:
-        od.text(xy, text, font=font, fill=255, stroke_width=max(3, font.size // 80), stroke_fill=255)
+    outline = mask.filter(ImageFilter.MaxFilter(7))
     # 黒い影 → 赤いにじみ → 細い黒フチ → かすれた赤
     shadow = outline.filter(ImageFilter.GaussianBlur(14))
     canvas.paste(Image.new("RGB", (W, H), (0, 0, 0)), (12, 14), shadow)
@@ -130,7 +151,11 @@ def main():
     ap.add_argument("--sub")
     ap.add_argument("--layout", default="split", choices=["split", "center"])
     ap.add_argument("--tint", default="purple", choices=[*TINTS, "none"])
+    ap.add_argument("--font", help="大きな文字のフォント（fonts/ 内のファイル名）")
     a = ap.parse_args()
+    if a.font:
+        global MAIN_FONT
+        MAIN_FONT = ROOT / "fonts" / a.font
     im = background(a.image, a.tint)
     big_text(im, a.main, a.layout)
     if a.sub:
