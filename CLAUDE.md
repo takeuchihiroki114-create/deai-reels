@@ -1,0 +1,33 @@
+# deai-reels — Instagram自動運用マニュアル
+
+Instagram アカウント **@deai.kouryaku**（Windsor.ai 経由、account id `17841432859250886`）のリールを
+**月・水・金 19:00（JST）** に自動投稿するためのリポジトリ。スケジュール実行のたびにこの手順に従う。
+
+## アカウント方針（オーナー確定済み）
+- ジャンル：マッチングアプリ攻略。将来はマチアプ関連のアフィリエイト・案件で収益化。
+- ターゲット：**20〜30代男性だけ**。女性目線の「見極め」「安全対策」ネタは使わない。
+- 形式：顔出しなし、スマホのトーク画面風 NG→OK リール（約16秒）。`generator/make.js` の形式で統一。
+- トーン：男性の失敗を責めずに、すぐ使える直し方を具体的に示す。女性を見下す・駆け引きで操る・性的な内容は書かない。
+- 根拠のない数字（「9割」など）や事実と言えない断定は書かない。
+- キャプション：4〜5行＋「📌保存して〜」＋ハッシュタグ4個（#マッチングアプリ #マチアプ #マチアプ男子 ＋テーマ1個）。
+
+## 毎回の実行手順
+1. `git pull` して最新にする。日付は **JST** で判断する（`TZ=Asia/Tokyo date +%F`）。
+2. `posts/` から `post_at` が今日で `status: "ready"` のものを探す。
+   - 無ければ作る：`notes/topics.md` の「未使用」から一番上を選び、`posts/<日付>_<英語スラッグ>.json` を既存と同じ形で書く。
+     `notes/history.md` と直近4週の投稿とテーマ・例文が被らないこと。
+   - `node generator/make.js posts/<id>.json` で動画を作る。`build/<id>/s*.png` を目で確認し、はみ出し・不自然な改行があれば直して作り直す。
+   - commit して push（main）。
+3. 動画URLが取れるか確認：`https://raw.githubusercontent.com/takeuchihiroki114-create/deai-reels/main/videos/<id>.mp4` が 200 を返すこと。
+4. Windsor.ai の `execute_action`（connector `instagram`、action `create_video_post`、account `17841432859250886`）で投稿。
+   params: `video_url`, `caption`, `share_to_feed: true`。
+   raw URL が拒否されたら `https://cdn.jsdelivr.net/gh/takeuchihiroki114-create/deai-reels@main/videos/<id>.mp4` で1回だけ再試行。
+5. 成功したら json を `status: "posted"`, `media_id`, `posted_at` に更新し、`notes/history.md` に1行追記、使ったテーマを `notes/topics.md` で「使用済み」に移す。push。
+6. 次の投稿日分がまだ無ければ、同じ手順2で **1本先まで** 作って push しておく（`status: "ready"`）。
+7. **月曜だけ**：Windsor `get_data` で直近7日の各投稿の reach / views / saved / shares / follows / skip rate とフォロワー数を取り、
+   `notes/weekly-<日付>.md` に「伸びた・伸びなかった・次に変えること」を3行ずつ書く。結果に合わせて topics の順番やフックの書き方を調整する。
+
+## 失敗したとき
+- Windsor のアカウントが inactive（パスワード変更など）・認証エラー・投稿拒否のときは、投稿をやり直し続けない。
+  `notes/alerts.md` に状況を書いて push し、チャットでオーナーに「何が止まっていて、何をしてほしいか」を小学生にも分かる言葉で伝える。
+- 同じ日に2回投稿しない（json の status で必ず確認）。

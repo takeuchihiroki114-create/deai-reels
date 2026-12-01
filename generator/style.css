@@ -1,0 +1,25 @@
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@500;700;900&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1080px;height:1920px;background:#101418;color:#fff;font-family:'Noto Sans JP',sans-serif;overflow:hidden;position:relative}
+.bg{position:absolute;inset:0;background:radial-gradient(circle at 50% 30%,#1d2a36 0%,#101418 65%)}
+.hook{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:18px;padding:0 70px}
+.hook div{white-space:nowrap;font-size:96px;font-weight:900;line-height:1.2;text-align:center;letter-spacing:-2px}
+.hook em{font-style:normal;color:#ff4d5e}
+.title{position:absolute;top:230px;left:0;right:0;text-align:center;font-size:58px;font-weight:900;padding:0 60px}
+.title span{background:#ff4d5e;padding:6px 26px;border-radius:14px}
+.phone{position:absolute;top:380px;left:110px;right:110px;height:640px;background:#f2f3f5;border-radius:48px;padding:40px 36px;display:flex;flex-direction:column;gap:26px;justify-content:center;box-shadow:0 30px 80px rgba(0,0,0,.5)}
+.sys{align-self:center;background:#d9dce1;color:#555;font-size:30px;font-weight:700;padding:10px 26px;border-radius:30px}
+.b{white-space:nowrap;font-size:40px;font-weight:700;line-height:1.45;padding:22px 30px;border-radius:34px;color:#111}
+.her{align-self:flex-start;background:#fff;border-bottom-left-radius:8px}
+.me{align-self:flex-end;background:#7be08a;border-bottom-right-radius:8px}
+.mark{position:absolute;top:330px;right:80px;width:150px;height:150px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:96px;font-weight:900;border:10px solid #101418}
+.ngm{background:#ff4d5e}.okm{background:#20c997}
+.lab{position:absolute;top:400px;left:80px;font-size:40px;font-weight:900;padding:8px 24px;border-radius:12px}
+.ngl{background:#ff4d5e}.okl{background:#20c997;color:#062}
+.okl{color:#fff}
+.note{position:absolute;top:1090px;left:70px;right:70px;text-align:center;font-size:62px;font-weight:700;line-height:1.5}
+.note b{color:#ffd43b;font-weight:900}
+.ok .note b{color:#5ef0b4}
+.cta{position:absolute;top:1340px;left:0;right:0;text-align:center;font-size:46px;font-weight:900}
+.cta span{border:4px solid #fff;padding:14px 34px;border-radius:60px}
+.acc{position:absolute;top:140px;left:0;right:0;text-align:center;font-size:34px;color:#9aa6b2;font-weight:700}
