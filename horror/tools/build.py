@@ -30,8 +30,22 @@ SPEAKERS = {
     "剣崎": (21, "剣崎雌雄"),
     "青山": (84, "青山龍星"),
 }
-VOICE = dict(speedScale=0.88, intonationScale=0.9, pitchScale=0.0,
-             prePhonemeLength=0.15, postPhonemeLength=0.45, outputSamplingRate=SR)
+# 話し方の基本。HUMANIZE=True で、文ごと・音ごとに小さなゆらぎを入れて人が読んでいるように近づける
+VOICE = dict(speedScale=0.92, intonationScale=1.15, pitchScale=0.0, volumeScale=1.0,
+             prePhonemeLength=0.1, postPhonemeLength=0.5, outputSamplingRate=SR)
+SPEAKER_VOICE = {"青山": dict(intonationScale=1.05)}
+HUMANIZE = True
+# 台本で `剣崎{小声,ゆっくり}> ...` のように書ける話し方の指定
+MODS = {
+    "ゆっくり": dict(speed=0.88),
+    "はやめ": dict(speed=1.07),
+    "小声": dict(volume=0.72, inton=0.75),
+    "低く": dict(pitch=-0.035),
+    "ため": dict(pause=1.6),
+    "平坦": dict(inton=0.6),
+}
+# 声のエコー：一回だけ跳ね返る音より、短い反射を重ねたほうが部屋で話しているように聞こえる
+VOICE_FX = "aecho=0.8:0.7:23|41|67:0.16|0.11|0.07"
 BGM_GAIN = 0.10      # 約 -20dB（ナレーションより十分小さく）
 SE_GAIN = 0.8
 FADE_IN, FADE_OUT = 2.0, 1.0
@@ -72,14 +86,56 @@ def load_audio(path):
     return np.frombuffer(raw, "<i2").astype(np.float32) / 32768
 
 
-def tts(text, speaker_id, cache):
-    key = hashlib.sha1(json.dumps([text, speaker_id, VOICE], ensure_ascii=False).encode()).hexdigest()[:16]
+def humanize(query, rng, mods):
+    """抑揚・間・速さに小さなゆらぎを入れる"""
+    m = {"speed": 1.0, "volume": 1.0, "inton": 1.0, "pitch": 0.0, "pause": 1.0}
+    for name in mods:
+        for k, v in MODS[name].items():
+            m[k] = m[k] * v if k != "pitch" else m[k] + v
+    query["speedScale"] *= m["speed"] * (rng.uniform(0.97, 1.03) if HUMANIZE else 1)
+    query["volumeScale"] *= m["volume"]
+    query["intonationScale"] *= m["inton"]
+    query["pitchScale"] += m["pitch"]
+    if not HUMANIZE:
+        return query
+    query["postPhonemeLength"] = rng.uniform(0.35, 0.75)
+    phrases = query["accent_phrases"]
+    for i, ap in enumerate(phrases):
+        moras = ap["moras"]
+        for mo in moras:
+            mo["vowel_length"] *= rng.uniform(0.94, 1.08)
+            if mo["pitch"] > 0:
+                mo["pitch"] += rng.normal(0, 0.03)
+        # 読点の間：毎回同じ長さにせず、少し長め＆ばらつかせる
+        if ap.get("pause_mora"):
+            ap["pause_mora"]["vowel_length"] = rng.uniform(0.22, 0.5) * m["pause"]
+        # 間のあとは少し高めに入り直す
+        if i > 0 and phrases[i - 1].get("pause_mora"):
+            for mo in moras[:2]:
+                if mo["pitch"] > 0:
+                    mo["pitch"] += 0.06
+    # 文の終わりは少し伸ばして、下げて終える
+    last = [mo for mo in phrases[-1]["moras"] if mo["pitch"] > 0]
+    for k, mo in enumerate(last[-2:]):
+        mo["pitch"] -= 0.06 + 0.06 * k
+    if phrases[-1]["moras"]:
+        phrases[-1]["moras"][-1]["vowel_length"] *= 1.3
+    return query
+
+
+def tts(text, speaker, cache, mods=()):
+    speaker_id = SPEAKERS[speaker][0]
+    voice = {**VOICE, **SPEAKER_VOICE.get(speaker, {})}
+    key = hashlib.sha1(json.dumps([text, speaker_id, voice, sorted(mods), HUMANIZE, 2],
+                                  ensure_ascii=False).encode()).hexdigest()[:16]
     path = cache / f"{key}.wav"
     if not path.exists():
         q = urllib.request.Request(f"{ENGINE}/audio_query?" + urllib.parse.urlencode(
             {"text": text, "speaker": speaker_id}), method="POST")
         query = json.load(urllib.request.urlopen(q))
-        query.update(VOICE)
+        query.update(voice)
+        rng = np.random.default_rng(int(key, 16) % (2**32))
+        query = humanize(query, rng, mods)
         s = urllib.request.Request(f"{ENGINE}/synthesis?speaker={speaker_id}", data=json.dumps(query).encode(),
                                    headers={"Content-Type": "application/json"})
         path.write_bytes(urllib.request.urlopen(s).read())
@@ -90,8 +146,9 @@ def parse(script):
     events = []
     for line in script.read_text().splitlines():
         line = line.strip()
-        if m := re.match(r"^(\S+?)>\s*(.+)$", line):
-            events.append(("say", m[1], m[2]))
+        if m := re.match(r"^([^\s{>]+)(?:\{(.*?)\})?>\s*(.+)$", line):
+            mods = [x.strip() for x in (m[2] or "").split(",") if x.strip()]
+            events.append(("say", m[1], m[3], mods))
         elif m := re.match(r"^\[間\s*([\d.]+)秒?\]$", line):
             events.append(("pause", float(m[1])))
         elif m := re.match(r"^\[暗転\s*([\d.]+)秒?\]$", line):
@@ -133,9 +190,8 @@ def main():
     for ev in parse(script):
         kind = ev[0]
         if kind == "say":
-            sid, credit = SPEAKERS[ev[1]]
-            used_speakers.add(credit)
-            clip = tts(ev[2], sid, cache)
+            used_speakers.add(SPEAKERS[ev[1]][1])
+            clip = tts(ev[2], ev[1], cache, ev[3])
             voice_clips.append((t, clip))
             t += len(clip) / SR
         elif kind == "pause":
@@ -164,7 +220,7 @@ def main():
     voice_raw = work / "voice_raw.wav"
     voice_fx = work / "voice_fx.wav"
     write_wav(voice_raw, voice / (np.max(np.abs(voice)) + 1e-9) * 0.7)
-    run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(voice_raw), "-af", "aecho=0.8:0.5:60:0.25",
+    run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(voice_raw), "-af", VOICE_FX,
          "-ar", str(SR), "-ac", "1", str(voice_fx)])
     voice = read_wav(voice_fx)[:n]
     voice = np.pad(voice, (0, n - len(voice)))
