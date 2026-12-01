@@ -33,7 +33,8 @@ SPEAKERS = {
 # 話し方の基本。HUMANIZE=True で、文ごと・音ごとに小さなゆらぎを入れて人が読んでいるように近づける
 VOICE = dict(speedScale=0.92, intonationScale=1.15, pitchScale=0.0, volumeScale=1.0,
              prePhonemeLength=0.1, postPhonemeLength=0.5, outputSamplingRate=SR)
-SPEAKER_VOICE = {"青山": dict(intonationScale=1.05)}
+NARRATOR = "青山"     # 語り手。それ以外の話者は字幕の色を変える
+SPEAKER_VOICE = {"剣崎": dict(intonationScale=1.05)}
 HUMANIZE = True
 # 台本で `剣崎{小声,ゆっくり}> ...` のように書ける話し方の指定
 MODS = {
@@ -46,7 +47,7 @@ MODS = {
 }
 # 声のエコー：一回だけ跳ね返る音より、短い反射を重ねたほうが部屋で話しているように聞こえる
 # 声の高さを下げる（声の質＝フォルマントは保ったまま。1.0=そのまま、0.89≒2半音下げ）
-PITCH_SHIFT = {"剣崎": 0.89, "青山": 0.94}
+PITCH_SHIFT = {"青山": 0.94, "剣崎": 0.92}
 # マイクで録ったような質感：低音を少し足す→機械っぽい高音を少し抑える→歯擦音を抑える→音量の波をならす
 VOICE_CHAIN = ("highpass=f=70,equalizer=f=140:t=q:w=1:g=3,equalizer=f=3200:t=q:w=1.2:g=-2.5,"
                "deesser=i=0.4,acompressor=threshold=-22dB:ratio=3:attack=8:release=150:makeup=2")
@@ -198,7 +199,7 @@ def parse(script):
 
 # ---- 字幕 ----
 SUB_MAX = 22          # 1枚に出す最大文字数（読点で区切る）
-SUB_COLORS = {"青山": "&H00A8D8E8"}   # 話者ごとの色（ASS は &HAABBGGRR）。語りは白
+SUB_OTHER_COLOR = "&H00A8D8E8"   # 語り手以外のセリフの色（薄い黄色。ASS は &HAABBGGRR）。語りは白
 
 
 RUBY = re.compile(r"《(.+?)\|(.+?)》")   # 《字幕の表記|読み方》
@@ -263,7 +264,7 @@ def write_subtitles(cues, srt_path, ass_path):
         "[Events]", "Format: Layer, Start, End, Style, Text",
     ]
     for a, b, text, sp in cues:
-        color = f"{{\\c{SUB_COLORS[sp]}&}}" if sp in SUB_COLORS else ""
+        color = f"{{\\c{SUB_OTHER_COLOR}&}}" if sp != NARRATOR else ""
         ass.append(f"Dialogue: 0,{ts(a, '.')},{ts(b, '.')},Default,{{\\fad(120,120)}}{color}{text}")
     ass_path.write_text("\n".join(ass) + "\n")
 
