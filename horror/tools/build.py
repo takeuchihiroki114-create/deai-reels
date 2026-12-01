@@ -45,7 +45,15 @@ MODS = {
     "平坦": dict(inton=0.6),
 }
 # 声のエコー：一回だけ跳ね返る音より、短い反射を重ねたほうが部屋で話しているように聞こえる
-VOICE_FX = "aecho=0.8:0.7:23|41|67:0.16|0.11|0.07"
+# 声の高さを下げる（声の質＝フォルマントは保ったまま。1.0=そのまま、0.89≒2半音下げ）
+PITCH_SHIFT = {"剣崎": 0.89, "青山": 0.94}
+# マイクで録ったような質感：低音を少し足す→機械っぽい高音を少し抑える→歯擦音を抑える→音量の波をならす
+VOICE_CHAIN = ("highpass=f=70,equalizer=f=140:t=q:w=1:g=3,equalizer=f=3200:t=q:w=1.2:g=-2.5,"
+               "deesser=i=0.4,acompressor=threshold=-22dB:ratio=3:attack=8:release=150:makeup=2")
+VOICE_FX = "aecho=0.8:0.6:19|37|61:0.10|0.07|0.04"   # 部屋の響き（薄く）
+BREATH = 0.7          # 文の前に息を吸う音を入れる割合（0で無し）
+BREATH_DB = -26       # 息の大きさ（声の平均に対して）
+ROOM_TONE_DB = -62    # 無音部分にうっすら残す部屋の空気の音（0なら無し）
 BGM_DB = -18         # BGM はナレーションより 18dB 小さく（聞こえるけれど邪魔しない）
 LOUDNESS = -16       # 仕上げの音量（LUFS）。YouTube の基準 -14 より少し控えめ
 SE_GAIN = 0.8
@@ -127,7 +135,8 @@ def humanize(query, rng, mods):
 def tts(text, speaker, cache, mods=()):
     speaker_id = SPEAKERS[speaker][0]
     voice = {**VOICE, **SPEAKER_VOICE.get(speaker, {})}
-    key = hashlib.sha1(json.dumps([text, speaker_id, voice, sorted(mods), HUMANIZE, 2],
+    shift = PITCH_SHIFT.get(speaker, 1.0)
+    key = hashlib.sha1(json.dumps([text, speaker_id, voice, sorted(mods), HUMANIZE, 2, shift],
                                   ensure_ascii=False).encode()).hexdigest()[:16]
     path = cache / f"{key}.wav"
     if not path.exists():
@@ -139,8 +148,30 @@ def tts(text, speaker, cache, mods=()):
         query = humanize(query, rng, mods)
         s = urllib.request.Request(f"{ENGINE}/synthesis?speaker={speaker_id}", data=json.dumps(query).encode(),
                                    headers={"Content-Type": "application/json"})
-        path.write_bytes(urllib.request.urlopen(s).read())
+        raw = path.with_suffix(".raw.wav")
+        raw.write_bytes(urllib.request.urlopen(s).read())
+        if shift != 1.0:
+            run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(raw), "-af",
+                 f"rubberband=pitch={shift}:formant=preserved:transients=smooth", str(path)])
+            raw.unlink()
+        else:
+            raw.rename(path)
     return read_wav(path)
+
+
+def breath(rng):
+    """息を吸う音（0.35〜0.55秒）"""
+    n = int(SR * rng.uniform(0.35, 0.55))
+    x = np.random.default_rng(int(rng.integers(1 << 30))).standard_normal(n)
+    f = np.fft.rfft(x)
+    fr = np.fft.rfftfreq(n, 1 / SR)
+    peak = rng.uniform(1000, 1600)
+    f *= np.exp(-((np.log(fr + 1) - np.log(peak)) ** 2) / 0.5) + 0.3 * np.exp(-((fr - 4500) / 1500) ** 2)
+    x = np.fft.irfft(f, n)
+    t = np.linspace(0, 1, n)
+    env = np.sin(np.pi * np.clip(t * 1.15, 0, 1)) ** 1.5 * (0.6 + 0.4 * t)
+    x = x * env
+    return (x / (np.sqrt(np.mean(x ** 2)) + 1e-9)).astype(np.float32)
 
 
 def parse(script):
@@ -292,10 +323,24 @@ def main():
     for st, c in voice_clips:
         i = int(st * SR)
         voice[i:i + len(c)] += c
+    speech = np.abs(voice) > 0.01
+    v_rms = np.sqrt(np.mean(voice[speech] ** 2)) if speech.any() else 0.1
+    brng = np.random.default_rng(42)
+    for st, c in voice_clips:
+        if BREATH and brng.random() < BREATH:
+            b = breath(brng) * v_rms * 10 ** (BREATH_DB / 20)
+            i = int((st + 0.06) * SR) - len(b)        # 話し始めの直前で吸い終わる
+            if i > 0 and not speech[i:i + len(b)].any():
+                voice[i:i + len(b)] += b
+    if ROOM_TONE_DB:
+        room = np.random.default_rng(7).standard_normal(n).astype(np.float32)
+        room = np.cumsum(room) * 0.02; room -= np.convolve(room, np.ones(4801) / 4801, "same")   # こもった低いノイズ
+        room = room / (np.sqrt(np.mean(room ** 2)) + 1e-9) * 10 ** (ROOM_TONE_DB / 20)
+        voice += room
     voice_raw = work / "voice_raw.wav"
     voice_fx = work / "voice_fx.wav"
     write_wav(voice_raw, voice / (np.max(np.abs(voice)) + 1e-9) * 0.7)
-    run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(voice_raw), "-af", VOICE_FX,
+    run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(voice_raw), "-af", f"{VOICE_CHAIN},{VOICE_FX}",
          "-ar", str(SR), "-ac", "1", str(voice_fx)])
     voice = read_wav(voice_fx)[:n]
     voice = np.pad(voice, (0, n - len(voice)))
