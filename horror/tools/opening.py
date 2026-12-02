@@ -23,15 +23,15 @@ from build import FPS, H, ROOT, SR, W, run  # noqa: E402
 DUR = 5.0          # 声の長さに合わせて main() で決め直す
 CLICK_ON, VOICE_AT, NAME_AT, CLICK_OFF = 0.35, 0.6, 2.55, 4.45
 # 怪談番組のナレーター風：一文を通して読ませ（区切って読ませると次の言葉が食い気味になる）、
-# 読点の切れ目にあとから無音を足して間を作る。ゆっくり・抑揚ひかえめ・声を下げ、近くで話すような低音＋短い部屋鳴り
+# 読点の切れ目にあとから無音を足して間を作る。ゆっくり・抑揚ひかえめ・声を下げ、近くで話すような低音。
+# 響き（エコー）は付けない（オーナー指示）
 VOICE_STYLE = 1310138979   # 阿井田 茂 Heavy（--style で変えられる）
 VOICE_SPEED = 0.78
 VOICE_INTON = 0.9
-PAUSES = [0.55, 0.75]      # 1つ目・2つ目の読点で足す間（秒）
+PAUSES = [0.7, 0.7]        # 読点で足す間（秒）
 VOICE_PITCH = 0.88         # 声の高さ（1.0=そのまま。声の質は保ったまま下げる）
 NARRATOR_CHAIN = ("highpass=f=60,equalizer=f=120:t=q:w=1:g=4,equalizer=f=3000:t=q:w=1.2:g=-3,deesser=i=0.4,"
-                  "acompressor=threshold=-24dB:ratio=3:attack=10:release=200:makeup=3,"
-                  "aecho=0.8:0.5:23|41|67:0.12|0.08|0.05")
+                  "acompressor=threshold=-24dB:ratio=3:attack=10:release=200:makeup=3")
 NAME_FONT = ROOT / "fonts/ShipporiMinchoB1-ExtraBold.ttf"
 BG = ROOT / "images/ceiling_bulb.jpg"
 
@@ -105,14 +105,14 @@ def narrate(line, style, pitch, work):
     build.write_wav(pre, np.concatenate(out) * 0.9 / (np.max(np.abs(x)) + 1e-9))
     low = work / "line_low.wav"
     run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(pre), "-af",
-         f"rubberband=pitch={pitch}:formant=preserved:transients=smooth", "-ar", str(SR), "-ac", "1", str(low)])
+         f"rubberband=pitch={pitch}:formant=preserved:transients=crisp:window=short:pitchq=quality", "-ar", str(SR), "-ac", "1", str(low)])
     return build.read_wav(low)
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--name", required=True, help="チャンネル名")
-    ap.add_argument("--line", default="今夜も、少しだけ、怖い話を。")
+    ap.add_argument("--line", default="今夜も、少しだけ怖い話を。")
     ap.add_argument("--out", default="output/_opening/opening.mp4")
     ap.add_argument("--style", type=int, default=VOICE_STYLE, help="声のスタイルID（AivisSpeech）")
     ap.add_argument("--pitch", type=float, default=VOICE_PITCH, help="声の高さ（1.0=そのまま）")
