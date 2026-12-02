@@ -467,7 +467,10 @@ def main():
     lst = work / "segments.txt"
     lst.write_text("".join(f"file '{p.name}'\n" for p in seg_files))
 
-    look = "eq=brightness=-0.08:saturation=0.4:contrast=1.05,noise=alls=12:allf=t,vignette=PI/4"
+    # 見た目（オーナー決定：D「にじみ・暗め」）：明るいところを大きくぼかして重ね、全体も少しぼかす→暗め・彩度低め
+    # → ざらつき → 四すみを暗く。写真のリアルさを少し消して、古いフィルムのようににじませる
+    look = ("split[lk0][lk1];[lk1]gblur=sigma=12[lk2];[lk0][lk2]blend=all_mode=lighten:all_opacity=0.6,gblur=sigma=1.2,"
+            "eq=brightness=-0.15:saturation=0.3:contrast=1.05,noise=alls=12:allf=t,vignette=PI/4")
     for st, text in titles:
         a = f"if(lt(t,{st}+1),(t-{st}),if(lt(t,{st}+4),1,({st}+5-t)))"
         look += (f",drawtext=fontfile={FONT}:text='{text}':fontsize=46:fontcolor=0xDDDDDD"
