@@ -32,6 +32,9 @@ SPEAKERS = {
     "語り": (1310138979, "AivisSpeech:阿井田 茂", "aivis"),
     "管理人": (1628969216, "AivisSpeech:TANAKA", "aivis"),
     "TANAKA": (1628969216, "AivisSpeech:TANAKA", "aivis"),
+    "隣人": (1628969216, "AivisSpeech:TANAKA", "aivis"),
+    "父": (1628969216, "AivisSpeech:TANAKA", "aivis"),
+    "先輩": (1805828384, "AivisSpeech:ろてじん", "aivis"),
     "ろてじん": (1805828384, "AivisSpeech:ろてじん", "aivis"),
     "fumifumi": (606865152, "AivisSpeech:fumifumi", "aivis"),
     "立神": (87094656, "AivisSpeech:立神ケイ", "aivis"),
@@ -210,6 +213,8 @@ def parse(script):
             events.append(("bgm", m[1]))
         elif m := re.match(r"^\[タイトル:\s*(.+?)\]$", line):
             events.append(("title", m[1]))
+        elif m := re.match(r"^\[章:\s*(.+?)\]$", line):     # 話の区切り：題を出し、チャプターに記録
+            events.append(("chapter", m[1]))
     return events
 
 
@@ -312,7 +317,7 @@ def main():
 
     # ---- タイムラインを組む ----
     t = 0.0
-    voice_clips, se_clips, bgm_marks, segments, titles, cues = [], [], [], [], [], []
+    voice_clips, se_clips, bgm_marks, segments, titles, cues, chapters = [], [], [], [], [], [], []
     used_speakers = set()
     for ev in parse(script):
         kind = ev[0]
@@ -336,7 +341,16 @@ def main():
             bgm_marks.append((t, ev[1]))
         elif kind == "title":
             titles.append((t, ev[1]))
+        elif kind == "chapter":
+            titles.append((t, ev[1]))
+            chapters.append((t, ev[1]))
     total = t + 0.5
+    if chapters:     # YouTube のチャプター（概要欄に貼る）。最初は 0:00 から始める決まり
+        def mmss(x):
+            x = int(x)
+            return f"{x // 60}:{x % 60:02d}" if x < 3600 else f"{x // 3600}:{x % 3600 // 60:02d}:{x % 60:02d}"
+        lines = ["0:00 はじめに"] + [f"{mmss(a)} {name}" for a, name in chapters]
+        (out / "chapters.txt").write_text("\n".join(lines) + "\n")
     print(f"長さ {total:.1f} 秒 / 台詞 {len(voice_clips)} / SE {len(se_clips)} / 画像 {len(segments)}")
 
     # ---- 音声 ----

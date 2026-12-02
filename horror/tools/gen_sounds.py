@@ -177,3 +177,66 @@ fade = int(SR * 3)
 mix[:fade] *= np.linspace(0, 1, fade)
 mix[-fade:] *= np.linspace(1, 0, fade)
 save(bgm / "gen_eerie.wav", mix, peak=0.85)
+
+
+# ---- 『夜更けの五話』用の効果音（ここから下は別の乱数で作るので、上の音は変わらない） ----
+r2 = np.random.default_rng(23)
+
+# 玄関の戸を、三回ゆっくり叩く音（木の戸）
+def knock():
+    n = int(SR * 0.35)
+    t = np.arange(n) / SR
+    body = sum(a * np.sin(2 * np.pi * f * t) for f, a in [(180, 1.0), (310, 0.5), (520, 0.25)]) * env(n, 0.001, 0.05)
+    click = lowpass(r2.standard_normal(n), 3000, highpass=400) * env(n, 0.0005, 0.008)
+    return body + 0.8 * click
+k = [(0.15 + i * 0.85 + r2.uniform(-0.04, 0.04), knock(), 0.9) for i in range(3)]
+save(se / "gen_knock.wav", reverb(place(2.8, k), fb=0.25), peak=0.8)
+
+# センサーの明かりが点く「かちり」（廊下に響く）＋蛍光灯のかすかなうなり
+n = int(SR * 1.8)
+t = np.arange(n) / SR
+c = lowpass(r2.standard_normal(n), 6000, highpass=1500) * env(n, 0.0003, 0.006)
+c += 0.4 * np.sin(2 * np.pi * 2400 * t) * env(n, 0.0003, 0.01)
+hum = (np.sin(2 * np.pi * 100 * t) + 0.3 * np.sin(2 * np.pi * 200 * t)) * np.clip((t - 0.05) / 0.3, 0, 1) * np.exp(-t * 1.2) * 0.04
+save(se / "gen_light_click.wav", reverb(c + hum, delays=(0.043, 0.067, 0.101, 0.157), fb=0.4), peak=0.7)
+
+# 黒電話のベル（一回分：ジリリリ…を約1.2秒）
+n = int(SR * 2.0)
+t = np.arange(n) / SR
+bell = sum(a * np.sin(2 * np.pi * f * t) for f, a in [(1180, 1.0), (1530, 0.6), (2650, 0.3), (3900, 0.15)])
+hammer = (np.sin(2 * np.pi * 20 * t) > 0).astype(float)       # 1秒に20回打つ
+ring = bell * (0.55 + 0.45 * hammer) * np.clip(t / 0.01, 0, 1) * (t < 1.2) + bell * (t >= 1.2) * np.exp(-(t - 1.2) * 6)
+save(se / "gen_phone_ring.wav", reverb(lowpass(ring, 5000), fb=0.25), peak=0.55)
+
+# 振り子時計が打つ音（ボーン、を3回。九時の代わりに短く）
+def gong(dur=3.0):
+    k = int(SR * dur)
+    tt = np.arange(k) / SR
+    return sum(a * np.sin(2 * np.pi * f * tt) * np.exp(-tt * d) for f, a, d in
+               [(392, 1.0, 1.2), (785, 0.45, 2.0), (1176, 0.25, 3.0), (1569, 0.12, 4.0), (196, 0.3, 0.9)]) * np.clip(tt / 0.003, 0, 1)
+g = [(0.1 + i * 1.6, gong(), 0.8) for i in range(3)]
+save(se / "gen_clock_chime.wav", conv_reverb(place(6.0, g), 2.0, 0.3, 17), peak=0.6)
+
+# 時計の「こちこち」（少しずれた刻み）
+def tick(f):
+    k = int(SR * 0.08)
+    tt = np.arange(k) / SR
+    return np.sin(2 * np.pi * f * tt) * env(k, 0.0003, 0.006) + 0.5 * lowpass(r2.standard_normal(k), 5000, highpass=1500) * env(k, 0.0002, 0.003)
+ticks = [(0.2 + i * 0.5 + (0.03 if i % 2 else 0), tick(2100 if i % 2 else 1700), 0.8) for i in range(9)]
+save(se / "gen_clock_tick.wav", lowpass(place(4.8, ticks), 3500), peak=0.5)   # 受話器ごしなので高音を削る
+
+# 水がしたたる音（ぽたっ、を不規則に）
+def drop():
+    k = int(SR * 0.25)
+    tt = np.arange(k) / SR
+    f = 900 + 1400 * np.exp(-tt * 40)                          # 音程が上がって消える「ぽちゃ」
+    return np.sin(2 * np.pi * np.cumsum(f) / SR) * env(k, 0.001, 0.04)
+d = [(p, drop(), r2.uniform(0.5, 1.0)) for p in [0.2, 1.1, 1.75, 2.9, 3.4, 4.6]]
+save(se / "gen_drip.wav", conv_reverb(place(5.5, d), 1.2, 0.35, 21), peak=0.5)
+
+# すぐ耳もとでの、小さな息（ささやきの前触れ）
+n = int(SR * 2.2)
+t = np.arange(n) / SR
+b = lowpass(r2.standard_normal(n), 2500, highpass=300)
+b *= np.sin(np.pi * np.clip((t - 0.2) / 1.6, 0, 1)) ** 2
+save(se / "gen_whisper_breath.wav", b, peak=0.35)

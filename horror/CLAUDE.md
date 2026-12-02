@@ -93,5 +93,7 @@
 - 日本語フォントは `/usr/share/fonts/opentype/ipafont-gothic/ipag.ttf`（IPAゴシック）がある。サムネの極太文字用に太いフォントがあれば `fonts/` に置いて使う
 - 音声エンジン（AivisSpeech／VOICEVOX）に接続できないときは、音声を作らずにユーザーへ知らせる（仮の音声で代用しない）
 - AivisSpeech は `/opt/aivis/Linux-x64/run --host 127.0.0.1 --port 10101`、VOICEVOX は `/opt/voicevox/linux-cpu-x64/run` で起動する。環境が作り直されて消えていたら、GitHub のリリースから入れ直す（声のデータは AivisHub から取る）
+- `/opt/aivis` が無いときは、公式の Docker イメージ `ghcr.io/aivis-project/aivisspeech-engine:cpu-latest` でも動かせる（`dockerd` を起動してから `docker run -p 10101:10101 ...`。取得には環境で `pkg-containers.githubusercontent.com` の許可が要る。追加済み）
+- 長い作品は台本に `[章: 第一話 〇〇]` と書くと、画面に題を出し、`output/<作品名>/chapters.txt`（YouTube のチャプター）を作る
 - Remotion のスキル（remotion-dev/skills）を `.claude/skills/` に入れてある
 - Pixabay API キーは環境変数 `PIXABAY_API_KEY` にある（キーの値はファイルやログに書かない）
