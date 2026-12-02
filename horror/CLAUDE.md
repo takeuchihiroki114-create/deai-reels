@@ -93,7 +93,15 @@
 - 日本語フォントは `/usr/share/fonts/opentype/ipafont-gothic/ipag.ttf`（IPAゴシック）がある。サムネの極太文字用に太いフォントがあれば `fonts/` に置いて使う
 - 音声エンジン（AivisSpeech／VOICEVOX）に接続できないときは、音声を作らずにユーザーへ知らせる（仮の音声で代用しない）
 - AivisSpeech は `/opt/aivis/Linux-x64/run --host 127.0.0.1 --port 10101`、VOICEVOX は `/opt/voicevox/linux-cpu-x64/run` で起動する。環境が作り直されて消えていたら、GitHub のリリースから入れ直す（声のデータは AivisHub から取る）
-- `/opt/aivis` が無いときは、公式の Docker イメージ `ghcr.io/aivis-project/aivisspeech-engine:cpu-latest` でも動かせる（`dockerd` を起動してから `docker run -p 10101:10101 ...`。取得には環境で `pkg-containers.githubusercontent.com` の許可が要る。追加済み）
+- `/opt/aivis` が無いときは、公式の Docker イメージで動かす（取得には環境で `pkg-containers.githubusercontent.com` の許可が要る。追加済み）。この環境の通信の仕組みに合わせて、次のように起動する：
+  ```
+  dockerd > /tmp/dockerd.log 2>&1 &
+  docker run -d --name aivis --network host -v /root/.ccr/ca-bundle.crt:/ca.crt:ro \
+    -e HF_HUB_DISABLE_XET=1 -e REQUESTS_CA_BUNDLE=/ca.crt -e SSL_CERT_FILE=/ca.crt \
+    -e HTTPS_PROXY=$HTTPS_PROXY -e https_proxy=$HTTPS_PROXY -e NO_PROXY=127.0.0.1,localhost \
+    ghcr.io/aivis-project/aivisspeech-engine:cpu-latest
+  ```
+  声は `curl -X POST http://127.0.0.1:10101/aivm_models/install -F "url=https://api.aivis-project.com/v1/aivm-models/<UUID>/download?model_type=AIVMX"` で入れる（阿井田 茂 `47e53151-a378-46f3-abee-ce13aa07feb1`、TANAKA `470a41e2-863f-4bf2-8a20-bf7cde0d8f7b`、ろてじん（匿名インタビュー風）`80fe2db4-5891-4550-a3f3-dff9a91c0946`）。`build.py` は `NO_PROXY=127.0.0.1,localhost` を付けて動かす
 - 長い作品は台本に `[章: 第一話 〇〇]` と書くと、画面に題を出し、`output/<作品名>/chapters.txt`（YouTube のチャプター）を作る
 - Remotion のスキル（remotion-dev/skills）を `.claude/skills/` に入れてある
 - Pixabay API キーは環境変数 `PIXABAY_API_KEY` にある（キーの値はファイルやログに書かない）
