@@ -10,14 +10,16 @@ import numpy as np, pandas as pd
 NB = 78  # 9:30-16:00 の5分バー数
 
 
-def load(path5):
+def load(path5, start_min=570, nb=NB, since=None, until=None):
     d = pd.read_parquet(path5)
+    if since: d = d[d.index >= since]
+    if until: d = d[d.index < until]
     d['date'] = d.index.date
-    d['k'] = (d.index.hour * 60 + d.index.minute - 570) // 5
+    d['k'] = (d.index.hour * 60 + d.index.minute - start_min) // 5
     days = np.array(sorted(d.date.unique()))
     di = {x: i for i, x in enumerate(days)}
     D = len(days)
-    A = {c: np.full((D, NB), np.nan) for c in ['Open', 'High', 'Low', 'Close', 'Volume']}
+    A = {c: np.full((D, nb), np.nan) for c in ['Open', 'High', 'Low', 'Close', 'Volume']}
     r = d.date.map(di).values
     for c in A:
         A[c][r, d.k.values] = d[c].values
@@ -78,7 +80,12 @@ def simulate(A, sig, stop=None, target=None, trail=None, exit_bar=None, cost_bp=
                     if trail(A, d, j, side):
                         xk = j + 1; xp = O[d, j + 1]; why = 'trail'; break
             if xp is None:
-                xk = last; xp = C[d, last]
+                xk = last
+                while np.isnan(C[d, xk]) and xk > ek:   # 決済足が欠けていたら直前の有効な足
+                    xk -= 1
+                xp = C[d, xk]
+                if np.isnan(xp):
+                    continue
             ret = side * (xp / ep - 1) * 1e4 - 2 * cost_bp
             out.append((A['days'][d], side, ek, xk, ep, xp, ret, why))
             k0 = xk + 1
