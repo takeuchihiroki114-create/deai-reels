@@ -1,0 +1,155 @@
+//@version=6
+// ============================================================================
+// NBM ノイズ帯モメンタム [シグナル / アラート]
+// 日中足（推奨: 5分足・レギュラー時間のみ）専用。オーバーナイトは持たない。
+//
+// ルール（research/pine_port.py と同一。数字の根拠は README）
+//  1) 寄りからの値動き |終値/始値-1| を「同じ時刻」で過去N日平均 → σ(時刻)
+//  2) 上限 = max(当日始値, 前日終値) × (1+倍率×σ)、下限 = min(当日始値, 前日終値) × (1-倍率×σ)
+//  3) 寄りから30分ごとの足の終値で判定。上限より上→買い、下限より下→売り（次の足の始値で約定）
+//  4) 保有中は同じ判定時刻に、買いなら終値 < max(上限, VWAP) で手仕舞い（売りは逆）
+//  5) 引けの足で必ず全決済
+// ============================================================================
+indicator("NBM ノイズ帯モメンタム [シグナル]", shorttitle = "NBM", overlay = true, max_labels_count = 500)
+
+// ---------------- 入力 ----------------
+grpS       = "セッション"
+sessIn     = input.session("0930-1600", "レギュラー時間（日をまたがない時間帯）", group = grpS)
+tzIn       = input.string("America/New_York", "取引所のタイムゾーン", group = grpS)
+grpP       = "ルール"
+lookback   = input.int(14, "ノイズ帯の平均日数", minval = 5, maxval = 60, group = grpP)
+bandMult   = input.float(1.0, "帯の倍率", minval = 0.5, maxval = 3.0, step = 0.05, group = grpP)
+checkMin   = input.int(30, "判定間隔（分）", minval = 5, group = grpP)
+allowLong  = input.bool(true, "買いを使う", group = grpP)
+allowShort = input.bool(true, "売りを使う", group = grpP)
+
+if not timeframe.isintraday
+    runtime.error("日中足（例: 5分足）で使ってください")
+
+// ---------------- セッション情報 ----------------
+int sh         = int(str.tonumber(str.substring(sessIn, 0, 2)))
+int sm         = int(str.tonumber(str.substring(sessIn, 2, 4)))
+int eh         = int(str.tonumber(str.substring(sessIn, 5, 7)))
+int em         = int(str.tonumber(str.substring(sessIn, 7, 9)))
+int sessLenMin = (eh * 60 + em) - (sh * 60 + sm)
+int tfSec      = timeframe.in_seconds(timeframe.period)
+int nCols      = int(math.ceil(sessLenMin * 60.0 / tfSec))
+
+bool inSess = not na(time(timeframe.period, sessIn, tzIn))
+bool newDay = na(time[1]) or dayofmonth(time, tzIn) != dayofmonth(time[1], tzIn)
+bool newSess = inSess and (not inSess[1] or newDay)
+
+// ---------------- 状態 ----------------
+var matrix<float> hist  = matrix.new<float>(lookback, nCols, na)
+var array<float>  today = array.new<float>(0)
+var int   rowPtr        = 0
+var int   daysStored    = 0
+var float dayOpen       = na
+var float prevClose     = na
+var float lastSessClose = na
+var int   sessOpenT     = na
+var float cumPV         = 0.0
+var float cumV          = 0.0
+var int   pos           = 0
+
+if newSess
+    if today.size() == nCols
+        for c = 0 to nCols - 1
+            hist.set(rowPtr, c, today.get(c))
+        rowPtr     := (rowPtr + 1) % lookback
+        daysStored += 1
+    prevClose := lastSessClose
+    dayOpen   := open
+    sessOpenT := time
+    cumPV     := 0.0
+    cumV      := 0.0
+    today     := array.new<float>(nCols, na)
+
+float sigma   = na
+float ub      = na
+float lb      = na
+float vwapS   = na
+bool  isCheck = false
+bool  isLast  = false
+bool  goLong    = false
+bool  goShort   = false
+bool  exitLong  = false
+bool  exitShort = false
+
+if inSess and not na(dayOpen)
+    cumPV += hlc3 * nz(volume)
+    cumV  += nz(volume)
+    vwapS := cumV > 0 ? cumPV / cumV : hlc3
+    int idx = int((time - sessOpenT) / (tfSec * 1000))
+    if idx >= 0 and idx < nCols
+        today.set(idx, math.abs(close / dayOpen - 1))
+        if daysStored >= lookback
+            float s = 0.0
+            int   n = 0
+            for r = 0 to lookback - 1
+                float v = hist.get(r, idx)
+                if not na(v)
+                    s += v
+                    n += 1
+            if n >= math.ceil(lookback / 2.0)
+                sigma := s / n
+    if not na(sigma) and not na(prevClose)
+        ub := math.max(dayOpen, prevClose) * (1 + bandMult * sigma)
+        lb := math.min(dayOpen, prevClose) * (1 - bandMult * sigma)
+    int minsAtClose = int(math.round((time_close - sessOpenT) / 60000.0))
+    isCheck := minsAtClose >= checkMin and minsAtClose % checkMin == 0
+    isLast  := session.islastbar_regular or minsAtClose >= sessLenMin
+
+    if isLast
+        exitLong  := pos == 1
+        exitShort := pos == -1
+        pos       := 0
+    else if isCheck
+        if pos == 1
+            float lvlL = na(ub) ? vwapS : math.max(ub, vwapS)
+            if close < lvlL
+                exitLong := true
+                pos      := 0
+        else if pos == -1
+            float lvlS = na(lb) ? vwapS : math.min(lb, vwapS)
+            if close > lvlS
+                exitShort := true
+                pos       := 0
+        else if not na(ub)
+            if allowLong and close > ub
+                goLong := true
+                pos    := 1
+            else if allowShort and close < lb
+                goShort := true
+                pos     := -1
+    lastSessClose := close
+
+// ---------------- シグナル表示 ----------------
+// シグナルは足の確定時に出る。約定の想定は「次の足の始値」。
+bgcolor(pos == 1 ? color.new(color.teal, 92) : pos == -1 ? color.new(color.maroon, 92) : na, title = "保有中")
+plotshape(goLong,    "買い",       shape.triangleup,   location.belowbar, color.teal,   size = size.small, text = "買い")
+plotshape(goShort,   "売り",       shape.triangledown, location.abovebar, color.maroon, size = size.small, text = "売り")
+plotshape(exitLong,  "買い手仕舞い", shape.xcross,       location.abovebar, color.gray,   size = size.tiny,  text = "決済")
+plotshape(exitShort, "売り手仕舞い", shape.xcross,       location.belowbar, color.gray,   size = size.tiny,  text = "決済")
+
+alertcondition(goLong,    "NBM 買い",       "NBM 買い: {{ticker}} 終値 {{close}}（次の足で買い）")
+alertcondition(goShort,   "NBM 売り",       "NBM 売り: {{ticker}} 終値 {{close}}（次の足で売り）")
+alertcondition(exitLong or exitShort, "NBM 手仕舞い", "NBM 手仕舞い: {{ticker}} 終値 {{close}}")
+alertcondition(goLong or goShort or exitLong or exitShort, "NBM すべて", "NBM シグナル: {{ticker}} 終値 {{close}}")
+
+// 状態パネル
+var table tb = table.new(position.top_right, 2, 4, bgcolor = color.new(color.black, 80), border_width = 1)
+if barstate.islast
+    table.cell(tb, 0, 0, "状態", text_color = color.white)
+    table.cell(tb, 1, 0, pos == 1 ? "買い保有" : pos == -1 ? "売り保有" : "ノーポジ", text_color = pos == 1 ? color.teal : pos == -1 ? color.red : color.white)
+    table.cell(tb, 0, 1, "上限", text_color = color.white)
+    table.cell(tb, 1, 1, na(ub) ? "-" : str.tostring(ub, format.mintick), text_color = color.white)
+    table.cell(tb, 0, 2, "下限", text_color = color.white)
+    table.cell(tb, 1, 2, na(lb) ? "-" : str.tostring(lb, format.mintick), text_color = color.white)
+    table.cell(tb, 0, 3, "履歴日数", text_color = color.white)
+    table.cell(tb, 1, 3, str.tostring(math.min(daysStored, lookback)) + "/" + str.tostring(lookback), text_color = color.white)
+
+// ---------------- 表示 ----------------
+plot(ub, "上限", color.new(color.teal, 0), 1, plot.style_linebr)
+plot(lb, "下限", color.new(color.maroon, 0), 1, plot.style_linebr)
+plot(inSess ? vwapS : na, "VWAP", color.new(color.orange, 20), 1, plot.style_linebr)
