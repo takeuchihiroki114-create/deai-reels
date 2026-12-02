@@ -104,6 +104,8 @@ def narrate(line, style, pitch, work):
     pre = work / "line_pre.wav"
     build.write_wav(pre, np.concatenate(out) * 0.9 / (np.max(np.abs(x)) + 1e-9))
     low = work / "line_low.wav"
+    if pitch == 1.0:          # 元の声のまま（加工しない）
+        return build.read_wav(pre)
     run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(pre), "-af",
          f"rubberband=pitch={pitch}:formant=preserved:transients=crisp:window=short:pitchq=quality", "-ar", str(SR), "-ac", "1", str(low)])
     return build.read_wav(low)
