@@ -275,8 +275,9 @@ def ts(sec, sep):
     return f"{h:02d}:{m:02d}:{s:02d}{sep}{frac:0{3 if sep == ',' else 2}d}"
 
 
-def write_subtitles(cues, srt_path, ass_path):
-    srt = [f"{i}\n{ts(a, ',')} --> {ts(b, ',')}\n{text}\n" for i, (a, b, text, _) in enumerate(cues, 1)]
+def write_subtitles(cues, srt_path, ass_path, offset=0.0):
+    """offset：冒頭にオープニングを付けるとき、YouTube 用の srt だけその分ずらす（焼き込みの字幕は本編側なのでずらさない）"""
+    srt = [f"{i}\n{ts(a + offset, ',')} --> {ts(b + offset, ',')}\n{text}\n" for i, (a, b, text, _) in enumerate(cues, 1)]
     srt_path.write_text("\n".join(srt))
     ass = [
         "[Script Info]", "ScriptType: v4.00+", f"PlayResX: {W}", f"PlayResY: {H}", "",
@@ -297,7 +298,16 @@ def main():
     ap.add_argument("script")
     ap.add_argument("--bgm", default="bgm/gen_eerie.wav")
     ap.add_argument("--audio-only", action="store_true", help="音だけ作って確認する（output/<作品名>/audio_preview.mp3）")
+    ap.add_argument("--opening", default="output/_opening/opening.mp4",
+                    help="冒頭に付けるチャンネル共通オープニング（tools/opening.py で作る。無ければ付けない）")
+    ap.add_argument("--no-opening", action="store_true")
     args = ap.parse_args()
+    opening = None if args.no_opening else ROOT / args.opening
+    if opening and not opening.exists():
+        print(f"オープニング（{args.opening}）が無いので、付けずに作ります")
+        opening = None
+    op_dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
+                                   str(opening)], capture_output=True, text=True).stdout) if opening else 0.0
 
     script = (ROOT / args.script).resolve() if not Path(args.script).is_absolute() else Path(args.script)
     name = script.stem
@@ -353,7 +363,7 @@ def main():
         def mmss(x):
             x = int(x)
             return f"{x // 60}:{x % 60:02d}" if x < 3600 else f"{x // 3600}:{x % 3600 // 60:02d}:{x % 60:02d}"
-        lines = ["0:00 はじめに"] + [f"{mmss(a)} {name}" for a, name in chapters]
+        lines = ["0:00 はじめに"] + [f"{mmss(a + op_dur)} {name}" for a, name in chapters]
         (out / "chapters.txt").write_text("\n".join(lines) + "\n")
     print(f"長さ {total:.1f} 秒 / 台詞 {len(voice_clips)} / SE {len(se_clips)} / 画像 {len(segments)}")
 
@@ -466,11 +476,18 @@ def main():
         look += (f",drawtext=fontfile={ROOT / 'fonts/ShipporiMinchoB1-ExtraBold.ttf'}:text='{text}':fontsize=88:fontcolor=0xD8D8D8"
                  f":x=(w-text_w)/2:y=(h-text_h)/2:enable='between(t,{st},{st}+4.5)':alpha='{a}'")
     srt_path, ass_path = out / "subtitles.srt", work / "subtitles.ass"
-    write_subtitles(cues, srt_path, ass_path)
+    write_subtitles(cues, srt_path, ass_path, op_dur)
     look += f",ass={ass_path}"     # 字幕はざらつきの後に重ねて、くっきり読めるようにする
     video = out / "video.mp4"
+    if opening:     # チャンネル共通のオープニング → 本編 の順につなぐ
+        graph = (f"[0:v]{look}[mv];[2:v]fps={FPS},format=yuv420p,setsar=1[ov];"
+                 f"[2:a]aresample={SR},aformat=channel_layouts=mono[oa];[1:a]aformat=channel_layouts=mono[ma];"
+                 "[ov][oa][mv][ma]concat=n=2:v=1:a=1[v][a]")
+        filt = ["-i", str(opening), "-filter_complex", graph, "-map", "[v]", "-map", "[a]"]
+    else:
+        filt = ["-vf", look, "-map", "0:v", "-map", "1:a"]
     run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(lst),
-         "-i", str(mix_wav), "-vf", look, "-map", "0:v", "-map", "1:a",
+         "-i", str(mix_wav), *filt,
          "-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-maxrate", "12M", "-bufsize", "24M", "-pix_fmt", "yuv420p", "-r", str(FPS),
          "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", str(video)])
 
