@@ -27,14 +27,21 @@ FONT = "/usr/share/fonts/opentype/ipafont-gothic/ipag.ttf"
 
 AIVIS = os.environ.get("AIVIS_URL", "http://127.0.0.1:10101")   # AivisSpeech エンジン（VOICEVOX と同じ使い方）
 # 話者（台本での名前 → スタイルID、クレジット表記、エンジン）
+# 標準（オーナー決定）：語り＝AivisSpeech 阿井田 茂（Heavy）、ほかの人物＝TANAKA など。VOICEVOX の声も残してある
 SPEAKERS = {
+    "語り": (1310138979, "AivisSpeech:阿井田 茂", "aivis"),
+    "管理人": (1628969216, "AivisSpeech:TANAKA", "aivis"),
+    "TANAKA": (1628969216, "AivisSpeech:TANAKA", "aivis"),
+    "ろてじん": (1805828384, "AivisSpeech:ろてじん", "aivis"),
+    "fumifumi": (606865152, "AivisSpeech:fumifumi", "aivis"),
+    "立神": (87094656, "AivisSpeech:立神ケイ", "aivis"),
     "剣崎": (21, "VOICEVOX:剣崎雌雄", "voicevox"),
     "青山": (84, "VOICEVOX:青山龍星", "voicevox"),
 }
 # 話し方の基本。HUMANIZE=True で、文ごと・音ごとに小さなゆらぎを入れて人が読んでいるように近づける
 VOICE = dict(speedScale=0.92, intonationScale=1.15, pitchScale=0.0, volumeScale=1.0,
              prePhonemeLength=0.1, postPhonemeLength=0.5, outputSamplingRate=SR)
-NARRATOR = "青山"     # 語り手。それ以外の話者は字幕の色を変える
+NARRATOR = "語り"     # 語り手。それ以外の話者は字幕の色を変える
 SPEAKER_VOICE = {"剣崎": dict(intonationScale=1.05)}
 HUMANIZE = True
 # AivisSpeech の声の基本（intonationScale は「感情の強さ」、tempoDynamicsScale は話す速さの緩急）
@@ -293,7 +300,11 @@ def main():
     for d in (work, out, cache):
         d.mkdir(parents=True, exist_ok=True)
 
-    for url in sorted({engine_url(k) for k in SPEAKERS}):
+    used = {ev[1] for ev in parse(script) if ev[0] == "say"}
+    unknown = used - SPEAKERS.keys()
+    if unknown:
+        sys.exit(f"台本に知らない話者がいます: {', '.join(sorted(unknown))}（tools/build.py の SPEAKERS に追加してください）")
+    for url in sorted({engine_url(k) for k in used}):
         try:
             urllib.request.urlopen(f"{url}/version", timeout=3)
         except Exception:

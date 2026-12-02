@@ -5,8 +5,8 @@
 
 ――――――――――
 ■ 音声
-VOICEVOX:剣崎雌雄
-VOICEVOX:青山龍星
+AivisSpeech:阿井田 茂（CV：古山キリヲ）
+AivisSpeech:TANAKA
 
 ■ 写真（Pixabay）
 https://pixabay.com/photos/corridor-hallway-grim-dark-4058036/ （Tama66）
