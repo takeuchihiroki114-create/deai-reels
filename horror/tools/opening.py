@@ -10,6 +10,7 @@ import argparse
 import json
 import subprocess
 import sys
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -21,11 +22,16 @@ from build import FPS, H, ROOT, SR, W, run  # noqa: E402
 
 DUR = 5.0          # 声の長さに合わせて main() で決め直す
 CLICK_ON, VOICE_AT, NAME_AT, CLICK_OFF = 0.35, 0.6, 2.55, 4.45
-# ホラーらしい語り：読点ごとに区切って間をあけ、とてもゆっくり・小声・低く。さらに声を下げて、長めの響きをかける
-VOICE_MODS = ["とてもゆっくり", "小声", "低く"]
-PHRASE_GAP = 0.3      # 読点ごとの間（秒）
-VOICE_PITCH = 0.9      # 声の高さ（1.0=そのまま。声の質は保ったまま下げる）
-VOICE_ROOM = "aecho=0.8:0.65:47|89|151|233:0.22|0.15|0.10|0.06,lowpass=f=6500"
+# 怪談番組のナレーター風：一文を通して読ませ（区切って読ませると次の言葉が食い気味になる）、
+# 読点の切れ目にあとから無音を足して間を作る。ゆっくり・抑揚ひかえめ・声を下げ、近くで話すような低音＋短い部屋鳴り
+VOICE_STYLE = 1310138979   # 阿井田 茂 Heavy（--style で変えられる）
+VOICE_SPEED = 0.78
+VOICE_INTON = 0.9
+PAUSES = [0.55, 0.75]      # 1つ目・2つ目の読点で足す間（秒）
+VOICE_PITCH = 0.88         # 声の高さ（1.0=そのまま。声の質は保ったまま下げる）
+NARRATOR_CHAIN = ("highpass=f=60,equalizer=f=120:t=q:w=1:g=4,equalizer=f=3000:t=q:w=1.2:g=-3,deesser=i=0.4,"
+                  "acompressor=threshold=-24dB:ratio=3:attack=10:release=200:makeup=3,"
+                  "aecho=0.8:0.5:23|41|67:0.12|0.08|0.05")
 NAME_FONT = ROOT / "fonts/ShipporiMinchoB1-ExtraBold.ttf"
 BG = ROOT / "images/ceiling_bulb.jpg"
 
@@ -52,11 +58,64 @@ def motif():
     return (y / np.max(np.abs(y))).astype(np.float32)
 
 
+def narrate(line, style, pitch, work):
+    """一文を通して合成 → 読点の切れ目（音の小さいところ）に無音を足す → 声の高さを下げる"""
+    q = json.load(urllib.request.urlopen(urllib.request.Request(
+        f"{build.AIVIS}/audio_query?" + urllib.parse.urlencode({"text": build.spoken(line), "speaker": style}), method="POST")))
+    q.update(speedScale=VOICE_SPEED, intonationScale=VOICE_INTON, tempoDynamicsScale=1.0,
+             prePhonemeLength=0.15, postPhonemeLength=0.6, outputSamplingRate=SR)
+    raw = work / "line_raw.wav"
+    raw.write_bytes(urllib.request.urlopen(urllib.request.Request(
+        f"{build.AIVIS}/synthesis?speaker={style}", data=json.dumps(q).encode(),
+        headers={"Content-Type": "application/json"})).read())
+    x = build.load_audio(raw)
+    # 10ms ごとの音量。話している範囲の内側で、音が小さい区間を探す
+    hop = SR // 100
+    rms = np.array([np.sqrt(np.mean(x[i:i + hop] ** 2)) for i in range(0, len(x) - hop, hop)])
+    db = 20 * np.log10(rms + 1e-9)
+    loud = np.where(db > db.max() - 30)[0]
+    first, last = loud[0] + 15, loud[-1] - 15
+    quiet = db < db.max() - 30
+    runs, k = [], first
+    while k < last:
+        if quiet[k]:
+            j = k
+            while j < last and quiet[j]:
+                j += 1
+            runs.append((k, j))
+            k = j
+        k += 1
+    n_pause = line.count("、")
+    # 読点の数だけ、長い順に切れ目を選び、時間順に並べる。足りなければ一番音の小さい点を使う
+    runs = sorted(sorted(runs, key=lambda r: r[1] - r[0], reverse=True)[:n_pause])
+    if len(runs) < n_pause:
+        print(f"注意：読点 {n_pause} か所のうち {len(runs)} か所しか切れ目が見つかりませんでした")
+    out, prev = [], 0
+    fade = int(0.015 * SR)
+    for idx, (a_, b_) in enumerate(runs):
+        cut = (a_ + b_) // 2 * hop
+        seg = x[prev:cut].copy()
+        seg[-fade:] *= np.linspace(1, 0, fade)
+        out += [seg, np.zeros(int(PAUSES[min(idx, len(PAUSES) - 1)] * SR), np.float32)]
+        prev = cut
+    seg = x[prev:].copy()
+    seg[:fade] *= np.linspace(0, 1, fade)
+    out.append(seg)
+    pre = work / "line_pre.wav"
+    build.write_wav(pre, np.concatenate(out) * 0.9 / (np.max(np.abs(x)) + 1e-9))
+    low = work / "line_low.wav"
+    run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(pre), "-af",
+         f"rubberband=pitch={pitch}:formant=preserved:transients=smooth", "-ar", str(SR), "-ac", "1", str(low)])
+    return build.read_wav(low)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--name", required=True, help="チャンネル名")
     ap.add_argument("--line", default="今夜も、少しだけ、怖い話を。")
     ap.add_argument("--out", default="output/_opening/opening.mp4")
+    ap.add_argument("--style", type=int, default=VOICE_STYLE, help="声のスタイルID（AivisSpeech）")
+    ap.add_argument("--pitch", type=float, default=VOICE_PITCH, help="声の高さ（1.0=そのまま）")
     a = ap.parse_args()
 
     out = ROOT / a.out
@@ -71,19 +130,7 @@ def main():
 
     # ---- 音 ----
     global DUR, NAME_AT, CLICK_OFF
-    phrases = [p for p in a.line.replace("。", "、").split("、") if p]
-    parts = []
-    for k, p in enumerate(phrases):
-        c = build.tts(build.spoken(p) + ("。" if k == len(phrases) - 1 else "、"), "語り", cache, VOICE_MODS)
-        c = c[: max(len(c) - int(0.25 * SR), 1)] if k < len(phrases) - 1 else c   # 区切りの後ろの余白を少し詰める
-        parts += [c, np.zeros(int(PHRASE_GAP * SR), np.float32)]
-    clip = np.concatenate(parts[:-1])
-    pre = work / "line_pre.wav"
-    build.write_wav(pre, clip / (np.max(np.abs(clip)) + 1e-9) * 0.7)
-    shifted = work / "line_low.wav"
-    run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(pre), "-af",
-         f"rubberband=pitch={VOICE_PITCH}:formant=preserved:transients=smooth", "-ar", str(SR), "-ac", "1", str(shifted)])
-    clip = build.read_wav(shifted)
+    clip = narrate(a.line, a.style, a.pitch, work)
     vlen = len(clip) / SR
     NAME_AT = VOICE_AT + max(vlen - 1.3, 1.2)   # 最後のひとことの途中で名前が出はじめる
     CLICK_OFF = VOICE_AT + vlen + 0.9
@@ -95,7 +142,7 @@ def main():
     voice[i:i + len(clip)] += clip[: n - i]
     raw, fx = work / "voice_raw.wav", work / "voice_fx.wav"
     build.write_wav(raw, voice / (np.max(np.abs(voice)) + 1e-9) * 0.7)
-    run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(raw), "-af", f"{build.VOICE_CHAIN},{VOICE_ROOM}",
+    run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(raw), "-af", NARRATOR_CHAIN,
          "-ar", str(SR), "-ac", "1", str(fx)])
     voice = build.read_wav(fx)[:n]
     voice = np.pad(voice, (0, n - len(voice)))

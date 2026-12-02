@@ -6,3 +6,4 @@ __pycache__/
 horror/output/*/audio_preview.mp3
 horror/output/*/opening_candidates/
 horror/output/_opening/候補_*.mp4
+horror/output/_opening/声の聞き比べ/
