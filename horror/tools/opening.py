@@ -29,7 +29,7 @@ VOICE_STYLE = 1310138979   # 阿井田 茂 Heavy（--style で変えられる）
 VOICE_SPEED = 0.78
 VOICE_INTON = 0.9
 PAUSES = [0.7, 0.7]        # 読点で足す間（秒）
-VOICE_PITCH = 0.88         # 声の高さ（1.0=そのまま。声の質は保ったまま下げる）
+VOICE_PITCH = 1.0          # 声の高さ（1.0=そのまま＝オーナー決定。下げると響いて聞こえる）
 NARRATOR_CHAIN = ("highpass=f=60,equalizer=f=120:t=q:w=1:g=4,equalizer=f=3000:t=q:w=1.2:g=-3,deesser=i=0.4,"
                   "acompressor=threshold=-24dB:ratio=3:attack=10:release=200:makeup=3")
 NAME_FONT = ROOT / "fonts/ShipporiMinchoB1-ExtraBold.ttf"
