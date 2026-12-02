@@ -1,0 +1,79 @@
+//@version=6
+// ============================================================================
+// 五十日（ごとおび）ドル円 [ストラテジー / 前向き検証用]
+// ルール: 東京の五十日（5・10・15・20・25日と月末。銀行休業日なら前営業日）に
+//         7:00 にドル円を買い、9:55（仲値の直前）に売る。
+// 根拠: 輸入企業の仲値でのドル買い（Ito & Yamada 2017）。検証の詳細は daytrade-signal/fx/README.md
+// 注意: 2010-2022 は安定してプラスだったが、2023-2026 はほぼゼロ。今も効くかをこのストラテジーで確かめる用。
+// 使い方: USDJPY の 1分足 か 5分足（どの業者のチャートでも可）
+// ============================================================================
+strategy("五十日 ドル円 [検証]", shorttitle = "GOTOBI", overlay = true,
+     initial_capital = 1000000, default_qty_type = strategy.fixed, default_qty_value = 10000,
+     commission_type = strategy.commission.percent, commission_value = 0.0025,
+     pyramiding = 0, process_orders_on_close = false)
+
+const string TZ  = "Asia/Tokyo"
+const int    DAY = 86400000
+
+entryH = input.int(7, "買う時刻（時・東京）", minval = 0, maxval = 9)
+entryM = input.int(0, "買う時刻（分）", minval = 0, maxval = 55, step = 5)
+exitH  = input.int(9, "売る時刻（時・東京）", minval = 0, maxval = 12)
+exitM  = input.int(55, "売る時刻（分）", minval = 0, maxval = 55, step = 5)
+skipME = input.bool(false, "月末の五十日は見送る")
+hol    = input.text_area("2025-01-01,2025-01-02,2025-01-03,2025-01-13,2025-02-11,2025-02-23,2025-02-24,2025-03-20,2025-04-29,2025-05-03,2025-05-04,2025-05-05,2025-05-06,2025-07-21,2025-08-11,2025-09-15,2025-09-23,2025-10-13,2025-11-03,2025-11-23,2025-11-24,2025-12-31,2026-01-01,2026-01-02,2026-01-03,2026-01-12,2026-02-11,2026-02-23,2026-03-20,2026-04-29,2026-05-03,2026-05-04,2026-05-05,2026-05-06,2026-07-20,2026-08-11,2026-09-21,2026-09-22,2026-09-23,2026-10-12,2026-11-03,2026-11-23,2026-12-31,2027-01-01,2027-01-02,2027-01-03,2027-01-11,2027-02-11,2027-02-23,2027-03-21,2027-03-22,2027-04-29,2027-05-03,2027-05-04,2027-05-05,2027-07-19,2027-08-11,2027-09-20,2027-09-23,2027-10-11,2027-11-03,2027-11-23,2027-12-31,2028-01-01,2028-01-02,2028-01-03,2028-01-10,2028-02-11,2028-02-23,2028-03-20,2028-04-29,2028-05-03,2028-05-04,2028-05-05,2028-07-17,2028-08-11,2028-09-18,2028-09-22,2028-10-09,2028-11-03,2028-11-23,2028-12-31", "銀行休業日（yyyy-MM-dd をカンマ区切り。2029年以降は追記が必要）")
+
+if not timeframe.isintraday or timeframe.in_seconds() > 300
+    runtime.error("1分足〜5分足で使ってください")
+
+isBiz(int t) =>
+    int dw = dayofweek(t, TZ)
+    dw != dayofweek.saturday and dw != dayofweek.sunday and not str.contains(hol, str.format_time(t, "yyyy-MM-dd", TZ))
+
+isMonthEnd(int t) =>
+    dayofmonth(t + DAY, TZ) == 1
+
+// 当日(東京)が五十日か。休業日に当たる五十日は前の営業日に繰り上げ
+gotobi(int d) =>
+    bool g  = false
+    bool me = false
+    if isBiz(d)
+        for k = 0 to 7
+            int c = d + k * DAY
+            if k > 0 and isBiz(c)
+                break
+            int dm = dayofmonth(c, TZ)
+            if dm == 5 or dm == 10 or dm == 15 or dm == 20 or dm == 25 or isMonthEnd(c)
+                g := true
+            if isMonthEnd(c)
+                me := true
+    [g, me]
+
+int d0 = timestamp(TZ, year(time, TZ), month(time, TZ), dayofmonth(time, TZ), 0, 0)
+var bool gToday  = false
+var bool meToday = false
+if d0 != d0[1]
+    [g_, me_] = gotobi(d0)
+    gToday  := g_
+    meToday := me_
+bool active = gToday and not (skipME and meToday)
+
+int tEntry = d0 + (entryH * 60 + entryM) * 60000
+int tExit  = d0 + (exitH * 60 + exitM) * 60000
+// 「この足の終わりが指定時刻」→ 注文は次の足の始値（＝指定時刻の価格）で約定
+bool entryBar = time < tEntry and time_close >= tEntry
+bool exitBar  = time < tExit and time_close >= tExit
+
+if active and entryBar and strategy.position_size == 0
+    strategy.entry("買い", strategy.long)
+    alert("五十日: ドル円を買う時刻です（" + str.tostring(entryH) + ":" + str.format("{0,number,00}", entryM) + "）", alert.freq_once_per_bar)
+if exitBar and strategy.position_size > 0
+    strategy.close("買い", comment = "仲値前に決済")
+    alert("五十日: ドル円を決済する時刻です", alert.freq_once_per_bar)
+// 取りこぼし防止: 決済時刻を過ぎて残っていたら閉じる
+if strategy.position_size > 0 and time >= tExit and not exitBar
+    strategy.close("買い", comment = "時刻超過")
+
+bgcolor(active ? color.new(color.teal, 90) : na, title = "五十日")
+var table tb = table.new(position.top_right, 1, 1, bgcolor = color.new(color.black, 80))
+if barstate.islast
+    table.cell(tb, 0, 0, active ? "今日は五十日" : "今日は対象外", text_color = active ? color.teal : color.gray)
