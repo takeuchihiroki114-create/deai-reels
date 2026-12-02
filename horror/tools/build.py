@@ -213,6 +213,8 @@ def parse(script):
             events.append(("bgm", m[1]))
         elif m := re.match(r"^\[タイトル:\s*(.+?)\]$", line):
             events.append(("title", m[1]))
+        elif m := re.match(r"^\[題字:\s*(.+?)\]$", line):   # 暗転の上に、中央に大きく出す作品名（オープニング用）
+            events.append(("bigtitle", m[1]))
         elif m := re.match(r"^\[章:\s*(.+?)\]$", line):     # 話の区切り：題を出し、チャプターに記録
             events.append(("chapter", m[1]))
     return events
@@ -317,7 +319,7 @@ def main():
 
     # ---- タイムラインを組む ----
     t = 0.0
-    voice_clips, se_clips, bgm_marks, segments, titles, cues, chapters = [], [], [], [], [], [], []
+    voice_clips, se_clips, bgm_marks, segments, titles, cues, chapters, bigtitles = [], [], [], [], [], [], [], []
     used_speakers = set()
     for ev in parse(script):
         kind = ev[0]
@@ -341,6 +343,8 @@ def main():
             bgm_marks.append((t, ev[1]))
         elif kind == "title":
             titles.append((t, ev[1]))
+        elif kind == "bigtitle":
+            bigtitles.append((t, ev[1]))
         elif kind == "chapter":
             titles.append((t, ev[1]))
             chapters.append((t, ev[1]))
@@ -457,6 +461,10 @@ def main():
         a = f"if(lt(t,{st}+1),(t-{st}),if(lt(t,{st}+4),1,({st}+5-t)))"
         look += (f",drawtext=fontfile={FONT}:text='{text}':fontsize=46:fontcolor=0xDDDDDD"
                  f":x=(w-text_w)/2:y=h-260:enable='between(t,{st},{st}+5)':alpha='{a}'")
+    for st, text in bigtitles:
+        a = f"if(lt(t,{st}+1.2),(t-{st})/1.2,if(lt(t,{st}+3.5),1,max(0,({st}+4.5-t))))"
+        look += (f",drawtext=fontfile={ROOT / 'fonts/ShipporiMinchoB1-ExtraBold.ttf'}:text='{text}':fontsize=88:fontcolor=0xD8D8D8"
+                 f":x=(w-text_w)/2:y=(h-text_h)/2:enable='between(t,{st},{st}+4.5)':alpha='{a}'")
     srt_path, ass_path = out / "subtitles.srt", work / "subtitles.ass"
     write_subtitles(cues, srt_path, ass_path)
     look += f",ass={ass_path}"     # 字幕はざらつきの後に重ねて、くっきり読めるようにする

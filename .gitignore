@@ -4,3 +4,4 @@ horror/build/
 horror/output/*/video*.mp4
 __pycache__/
 horror/output/*/audio_preview.mp3
+horror/output/*/opening_candidates/
