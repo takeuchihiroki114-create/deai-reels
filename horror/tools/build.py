@@ -52,6 +52,7 @@ AIVIS_VOICE = dict(speedScale=0.95, intonationScale=1.0, tempoDynamicsScale=1.1)
 # 台本で `剣崎{小声,ゆっくり}> ...` のように書ける話し方の指定
 MODS = {
     "ゆっくり": dict(speed=0.88),
+    "とてもゆっくり": dict(speed=0.8),
     "はやめ": dict(speed=1.07),
     "小声": dict(volume=0.72, inton=0.75),
     "低く": dict(pitch=-0.035),

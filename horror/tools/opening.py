@@ -19,8 +19,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build  # noqa: E402  本編と同じ声・音作りを使う
 from build import FPS, H, ROOT, SR, W, run  # noqa: E402
 
-DUR = 5.0
-CLICK_ON, VOICE_AT, NAME_AT, CLICK_OFF = 0.35, 0.75, 2.55, 4.45
+DUR = 5.0          # 声の長さに合わせて main() で決め直す
+CLICK_ON, VOICE_AT, NAME_AT, CLICK_OFF = 0.35, 0.6, 2.55, 4.45
+# ホラーらしい語り：読点ごとに区切って間をあけ、とてもゆっくり・小声・低く。さらに声を下げて、長めの響きをかける
+VOICE_MODS = ["とてもゆっくり", "小声", "低く"]
+PHRASE_GAP = 0.3      # 読点ごとの間（秒）
+VOICE_PITCH = 0.9      # 声の高さ（1.0=そのまま。声の質は保ったまま下げる）
+VOICE_ROOM = "aecho=0.8:0.65:47|89|151|233:0.22|0.15|0.10|0.06,lowpass=f=6500"
 NAME_FONT = ROOT / "fonts/ShipporiMinchoB1-ExtraBold.ttf"
 BG = ROOT / "images/ceiling_bulb.jpg"
 
@@ -65,14 +70,32 @@ def main():
         sys.exit(f"音声エンジン（{build.AIVIS}）につながりません。音声は作らずに止めます。")
 
     # ---- 音 ----
+    global DUR, NAME_AT, CLICK_OFF
+    phrases = [p for p in a.line.replace("。", "、").split("、") if p]
+    parts = []
+    for k, p in enumerate(phrases):
+        c = build.tts(build.spoken(p) + ("。" if k == len(phrases) - 1 else "、"), "語り", cache, VOICE_MODS)
+        c = c[: max(len(c) - int(0.25 * SR), 1)] if k < len(phrases) - 1 else c   # 区切りの後ろの余白を少し詰める
+        parts += [c, np.zeros(int(PHRASE_GAP * SR), np.float32)]
+    clip = np.concatenate(parts[:-1])
+    pre = work / "line_pre.wav"
+    build.write_wav(pre, clip / (np.max(np.abs(clip)) + 1e-9) * 0.7)
+    shifted = work / "line_low.wav"
+    run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(pre), "-af",
+         f"rubberband=pitch={VOICE_PITCH}:formant=preserved:transients=smooth", "-ar", str(SR), "-ac", "1", str(shifted)])
+    clip = build.read_wav(shifted)
+    vlen = len(clip) / SR
+    NAME_AT = VOICE_AT + max(vlen - 1.3, 1.2)   # 最後のひとことの途中で名前が出はじめる
+    CLICK_OFF = VOICE_AT + vlen + 0.9
+    DUR = CLICK_OFF + 0.5
+    print(f"声 {vlen:.1f} 秒 / 全体 {DUR:.1f} 秒")
     n = int(SR * DUR)
     voice = np.zeros(n, np.float32)
-    clip = build.tts(build.spoken(a.line), "語り", cache, ["ゆっくり"])
     i = int(VOICE_AT * SR)
     voice[i:i + len(clip)] += clip[: n - i]
     raw, fx = work / "voice_raw.wav", work / "voice_fx.wav"
     build.write_wav(raw, voice / (np.max(np.abs(voice)) + 1e-9) * 0.7)
-    run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(raw), "-af", f"{build.VOICE_CHAIN},{build.VOICE_FX}",
+    run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(raw), "-af", f"{build.VOICE_CHAIN},{VOICE_ROOM}",
          "-ar", str(SR), "-ac", "1", str(fx)])
     voice = build.read_wav(fx)[:n]
     voice = np.pad(voice, (0, n - len(voice)))
@@ -111,7 +134,7 @@ def main():
     on = CLICK_ON
     # geq の中では時刻は T
     light = (f"if(lt(T,{on}),0,if(lt(T,{on}+0.08),0.7,if(lt(T,{on}+0.2),0.1,if(lt(T,{on}+0.3),1,"
-             f"if(lt(T,2.9),1,if(lt(T,2.95),0.55,if(lt(T,{CLICK_OFF}),1,0)))))))")
+             f"if(lt(T,{NAME_AT}+0.35),1,if(lt(T,{NAME_AT}+0.4),0.55,if(lt(T,{CLICK_OFF}),1,0)))))))")
     name_alpha = (f"if(lt(t,{NAME_AT}),0,if(lt(t,{NAME_AT}+0.8),(t-{NAME_AT})/0.8,"
                   f"if(lt(t,{CLICK_OFF}),1-0.25*lt(mod(t*7,1),0.12),0)))")
     name = a.name.replace("'", "")
