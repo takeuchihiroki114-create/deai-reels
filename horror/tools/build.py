@@ -25,10 +25,11 @@ W, H = 1920, 1080
 ENGINE = os.environ.get("VOICEVOX_URL", "http://127.0.0.1:50021")
 FONT = "/usr/share/fonts/opentype/ipafont-gothic/ipag.ttf"
 
-# 話者（名前 → VOICEVOX のスタイルID、クレジット名）
+AIVIS = os.environ.get("AIVIS_URL", "http://127.0.0.1:10101")   # AivisSpeech エンジン（VOICEVOX と同じ使い方）
+# 話者（台本での名前 → スタイルID、クレジット表記、エンジン）
 SPEAKERS = {
-    "剣崎": (21, "剣崎雌雄"),
-    "青山": (84, "青山龍星"),
+    "剣崎": (21, "VOICEVOX:剣崎雌雄", "voicevox"),
+    "青山": (84, "VOICEVOX:青山龍星", "voicevox"),
 }
 # 話し方の基本。HUMANIZE=True で、文ごと・音ごとに小さなゆらぎを入れて人が読んでいるように近づける
 VOICE = dict(speedScale=0.92, intonationScale=1.15, pitchScale=0.0, volumeScale=1.0,
@@ -36,6 +37,8 @@ VOICE = dict(speedScale=0.92, intonationScale=1.15, pitchScale=0.0, volumeScale=
 NARRATOR = "青山"     # 語り手。それ以外の話者は字幕の色を変える
 SPEAKER_VOICE = {"剣崎": dict(intonationScale=1.05)}
 HUMANIZE = True
+# AivisSpeech の声の基本（intonationScale は「感情の強さ」、tempoDynamicsScale は話す速さの緩急）
+AIVIS_VOICE = dict(speedScale=0.95, intonationScale=1.0, tempoDynamicsScale=1.1)
 # 台本で `剣崎{小声,ゆっくり}> ...` のように書ける話し方の指定
 MODS = {
     "ゆっくり": dict(speed=0.88),
@@ -96,7 +99,7 @@ def load_audio(path):
     return np.frombuffer(raw, "<i2").astype(np.float32) / 32768
 
 
-def humanize(query, rng, mods):
+def humanize(query, rng, mods, fine=True):
     """抑揚・間・速さに小さなゆらぎを入れる"""
     m = {"speed": 1.0, "volume": 1.0, "inton": 1.0, "pitch": 0.0, "pause": 1.0}
     for name in mods:
@@ -106,7 +109,7 @@ def humanize(query, rng, mods):
     query["volumeScale"] *= m["volume"]
     query["intonationScale"] *= m["inton"]
     query["pitchScale"] += m["pitch"]
-    if not HUMANIZE:
+    if not HUMANIZE or not fine:      # AivisSpeech は声のモデル自体が抑揚を作るので、音ごとの細工はしない
         return query
     query["postPhonemeLength"] = rng.uniform(0.35, 0.75)
     phrases = query["accent_phrases"]
@@ -133,21 +136,27 @@ def humanize(query, rng, mods):
     return query
 
 
+def engine_url(speaker):
+    return AIVIS if SPEAKERS[speaker][2] == "aivis" else ENGINE
+
+
 def tts(text, speaker, cache, mods=()):
     speaker_id = SPEAKERS[speaker][0]
-    voice = {**VOICE, **SPEAKER_VOICE.get(speaker, {})}
+    aivis = SPEAKERS[speaker][2] == "aivis"
+    ENGINE_URL = engine_url(speaker)
+    voice = {**VOICE, **(AIVIS_VOICE if aivis else {}), **SPEAKER_VOICE.get(speaker, {})}
     shift = PITCH_SHIFT.get(speaker, 1.0)
-    key = hashlib.sha1(json.dumps([text, speaker_id, voice, sorted(mods), HUMANIZE, 2, shift],
+    key = hashlib.sha1(json.dumps([text, speaker_id, voice, sorted(mods), HUMANIZE, 2, shift, ENGINE_URL],
                                   ensure_ascii=False).encode()).hexdigest()[:16]
     path = cache / f"{key}.wav"
     if not path.exists():
-        q = urllib.request.Request(f"{ENGINE}/audio_query?" + urllib.parse.urlencode(
+        q = urllib.request.Request(f"{ENGINE_URL}/audio_query?" + urllib.parse.urlencode(
             {"text": text, "speaker": speaker_id}), method="POST")
         query = json.load(urllib.request.urlopen(q))
         query.update(voice)
         rng = np.random.default_rng(int(key, 16) % (2**32))
-        query = humanize(query, rng, mods)
-        s = urllib.request.Request(f"{ENGINE}/synthesis?speaker={speaker_id}", data=json.dumps(query).encode(),
+        query = humanize(query, rng, mods, fine=not aivis)
+        s = urllib.request.Request(f"{ENGINE_URL}/synthesis?speaker={speaker_id}", data=json.dumps(query).encode(),
                                    headers={"Content-Type": "application/json"})
         raw = path.with_suffix(".raw.wav")
         raw.write_bytes(urllib.request.urlopen(s).read())
@@ -157,7 +166,7 @@ def tts(text, speaker, cache, mods=()):
             raw.unlink()
         else:
             raw.rename(path)
-    return read_wav(path)
+    return load_audio(path)
 
 
 def breath(rng):
@@ -284,10 +293,11 @@ def main():
     for d in (work, out, cache):
         d.mkdir(parents=True, exist_ok=True)
 
-    try:
-        urllib.request.urlopen(f"{ENGINE}/version", timeout=3)
-    except Exception:
-        sys.exit(f"VOICEVOX エンジン（{ENGINE}）につながりません。音声は作らずに止めます。")
+    for url in sorted({engine_url(k) for k in SPEAKERS}):
+        try:
+            urllib.request.urlopen(f"{url}/version", timeout=3)
+        except Exception:
+            sys.exit(f"音声エンジン（{url}）につながりません。音声は作らずに止めます。")
 
     # ---- タイムラインを組む ----
     t = 0.0
@@ -433,7 +443,7 @@ def main():
 
     (work / "speakers.json").write_text(json.dumps(sorted(used_speakers), ensure_ascii=False))
     print("完成:", video.relative_to(ROOT))
-    print("使った話者:", ", ".join(f"VOICEVOX:{s}" for s in sorted(used_speakers)))
+    print("使った話者:", ", ".join(sorted(used_speakers)))
 
 
 if __name__ == "__main__":
