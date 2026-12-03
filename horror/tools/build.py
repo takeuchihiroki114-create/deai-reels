@@ -48,7 +48,7 @@ NARRATOR = "語り"     # 語り手。それ以外の話者は字幕の色を変
 SPEAKER_VOICE = {"剣崎": dict(intonationScale=1.05)}
 HUMANIZE = True
 # AivisSpeech の声の基本（intonationScale は「感情の強さ」、tempoDynamicsScale は話す速さの緩急）
-AIVIS_VOICE = dict(speedScale=0.95, intonationScale=1.0, tempoDynamicsScale=1.1)
+AIVIS_VOICE = dict(speedScale=0.87, intonationScale=1.0, tempoDynamicsScale=1.1, postPhonemeLength=0.6)
 # 台本で `剣崎{小声,ゆっくり}> ...` のように書ける話し方の指定
 MODS = {
     "ゆっくり": dict(speed=0.88),
@@ -364,7 +364,12 @@ def main():
         def mmss(x):
             x = int(x)
             return f"{x // 60}:{x % 60:02d}" if x < 3600 else f"{x // 3600}:{x % 3600 // 60:02d}:{x % 60:02d}"
-        lines = ["0:00 はじめに"] + [f"{mmss(a + op_dur)} {name}" for a, name in chapters]
+        marks = [(a + op_dur, name) for a, name in chapters]
+        if marks[0][0] < 10:     # 最初の話がすぐ始まるときは、その話を 0:00 にする（YouTube は各チャプター10秒以上が必要）
+            marks[0] = (0, marks[0][1])
+        else:
+            marks.insert(0, (0, "はじめに"))
+        lines = [f"{mmss(a)} {name}" for a, name in marks]
         (out / "chapters.txt").write_text("\n".join(lines) + "\n")
     print(f"長さ {total:.1f} 秒 / 台詞 {len(voice_clips)} / SE {len(se_clips)} / 画像 {len(segments)}")
 
