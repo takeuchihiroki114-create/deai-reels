@@ -14,7 +14,8 @@
 
 ――――――――――
 ■ 音声
-AivisSpeech:阿井田 茂（CV：古山キリヲ）
+VOICEVOX:夜語トバリ
+AivisSpeech:阿井田 茂（CV：古山キリヲ）（オープニング）
 AivisSpeech:TANAKA
 AivisSpeech:ろてじん
 

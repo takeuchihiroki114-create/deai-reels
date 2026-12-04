@@ -29,7 +29,8 @@ AIVIS = os.environ.get("AIVIS_URL", "http://127.0.0.1:10101")   # AivisSpeech �
 # 話者（台本での名前 → スタイルID、クレジット表記、エンジン）
 # 標準（オーナー決定）：語り＝AivisSpeech 阿井田 茂（Calm）、ほかの人物＝TANAKA など。VOICEVOX の声も残してある
 SPEAKERS = {
-    "語り": (1310138977, "AivisSpeech:阿井田 茂", "aivis"),   # Calm（オーナー決定。前は Heavy 1310138979）
+    "語り": (118, "VOICEVOX:夜語トバリ", "voicevox"),   # オーナー決定（聞き比べの2番）。前は AivisSpeech 阿井田 茂 Calm 1310138977
+    "阿井田": (1310138977, "AivisSpeech:阿井田 茂", "aivis"),
     "管理人": (1628969216, "AivisSpeech:TANAKA", "aivis"),
     "TANAKA": (1628969216, "AivisSpeech:TANAKA", "aivis"),
     "隣人": (1628969216, "AivisSpeech:TANAKA", "aivis"),
@@ -45,7 +46,11 @@ SPEAKERS = {
 VOICE = dict(speedScale=0.92, intonationScale=1.15, pitchScale=0.0, volumeScale=1.0,
              prePhonemeLength=0.1, postPhonemeLength=0.5, outputSamplingRate=SR)
 NARRATOR = "語り"     # 語り手。それ以外の話者は字幕の色を変える
-SPEAKER_VOICE = {"剣崎": dict(intonationScale=1.05)}
+SPEAKER_VOICE = {"剣崎": dict(intonationScale=1.05),
+                 # 夜語トバリ：低め・ゆっくり（聞き比べで決めた設定）
+                 "語り": dict(speedScale=0.85, pitchScale=-0.03, intonationScale=1.1)}
+# 音ごとのゆらぎを入れない声（そのままの読みが自然なもの）
+PLAIN = {"語り"}
 HUMANIZE = True
 # AivisSpeech の声の基本（intonationScale は「感情の強さ」、tempoDynamicsScale は話す速さの緩急）
 AIVIS_VOICE = dict(speedScale=0.87, intonationScale=1.3, tempoDynamicsScale=1.3, postPhonemeLength=0.6)
@@ -168,7 +173,7 @@ def tts(text, speaker, cache, mods=()):
         query = json.load(urllib.request.urlopen(q))
         query.update(voice)
         rng = np.random.default_rng(int(key, 16) % (2**32))
-        query = humanize(query, rng, mods, fine=not aivis)
+        query = humanize(query, rng, mods, fine=not aivis and speaker not in PLAIN)
         s = urllib.request.Request(f"{ENGINE_URL}/synthesis?speaker={speaker_id}", data=json.dumps(query).encode(),
                                    headers={"Content-Type": "application/json"})
         raw = path.with_suffix(".raw.wav")

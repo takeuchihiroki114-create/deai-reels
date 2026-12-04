@@ -25,11 +25,15 @@
 
 ## 音声（AivisSpeech／VOICEVOX）
 
-- **標準の声（オーナー決定）**：語り＝**AivisSpeech の「阿井田 茂」Calm スタイル**（ID 1310138977。聞き比べで Heavy から変更。オープニングだけは Heavy のまま）。管理人などほかの人物＝**AivisSpeech の「TANAKA」**など
+- **標準の声（オーナー決定）**：語り＝**VOICEVOX の「夜語トバリ」ノーマル**（ID 118。低め・ゆっくりの声の聞き比べで決定。速さ 0.85・高さ -0.03・抑揚 1.1、音ごとのゆらぎは入れない）。オープニングだけは AivisSpeech の阿井田 茂 Heavy のまま。管理人などほかの人物＝**AivisSpeech の「TANAKA」**など
+  - 夜語トバリの規約：「VOICEVOX:夜語トバリ」とクレジットを書けば商用・非商用で利用可（エンジンの `speaker_info` の規約文。詳しい規約は https://yogataritobari.studio.site/#rules ）
+  - VOICEVOX は Docker で `docker run -d --name voicevox --network host voicevox/voicevox_engine:cpu-latest`（既定 `http://127.0.0.1:50021`）
+  - 前の語り（AivisSpeech 阿井田 茂 Calm、ID 1310138977）は `阿井田>` で使える
   - AivisSpeech エンジン（既定 `http://127.0.0.1:10101`）を使う。VOICEVOX と同じ `audio_query` → `synthesis` の使い方
   - 台本では `語り>` が語り、`管理人>` などが登場人物。使える話者は `tools/build.py` の `SPEAKERS` に並べる（VOICEVOX の青山・剣崎も残してある）
   - ライセンスは ACML 1.0（営利利用可・クレジット任意）。新しい声を足すときは、AivisHub で **ACML 1.0 か CC0 の声だけ**を選ぶ（ACML-NC は営利不可なので使わない）
 - **本当に人が読んでいるように聞こえるようにする**（`tools/build.py` で毎回自動）
+  - （以下のまとめ読みは AivisSpeech の声だけ。VOICEVOX の語りは1文ずつ読む）
   - AivisSpeech は声のモデル自体が抑揚を作るので、音ごとの細工はしない（速さ 0.87・感情の強さ 1.3・緩急 1.3）
   - **数文まとめて読ませる**（同じ人・同じ話し方で、間をはさまない文を最大4文）。前後の文を見て読むので流れが自然になる。文の切れ目の無音で1文ずつに切り分けて字幕を合わせる（うまく切れないところは1文ずつ読む）
   - 文の途中の短いことば（「まだ、」「もう、」など）のあとの読点は読まない（字幕には残る）。`ため` の付いた文はそのまま
