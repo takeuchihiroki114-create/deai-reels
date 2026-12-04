@@ -27,9 +27,9 @@ FONT = "/usr/share/fonts/opentype/ipafont-gothic/ipag.ttf"
 
 AIVIS = os.environ.get("AIVIS_URL", "http://127.0.0.1:10101")   # AivisSpeech エンジン（VOICEVOX と同じ使い方）
 # 話者（台本での名前 → スタイルID、クレジット表記、エンジン）
-# 標準（オーナー決定）：語り＝AivisSpeech 阿井田 茂（Heavy）、ほかの人物＝TANAKA など。VOICEVOX の声も残してある
+# 標準（オーナー決定）：語り＝AivisSpeech 阿井田 茂（Calm）、ほかの人物＝TANAKA など。VOICEVOX の声も残してある
 SPEAKERS = {
-    "語り": (1310138979, "AivisSpeech:阿井田 茂", "aivis"),
+    "語り": (1310138977, "AivisSpeech:阿井田 茂", "aivis"),   # Calm（オーナー決定。前は Heavy 1310138979）
     "管理人": (1628969216, "AivisSpeech:TANAKA", "aivis"),
     "TANAKA": (1628969216, "AivisSpeech:TANAKA", "aivis"),
     "隣人": (1628969216, "AivisSpeech:TANAKA", "aivis"),
@@ -48,7 +48,9 @@ NARRATOR = "語り"     # 語り手。それ以外の話者は字幕の色を変
 SPEAKER_VOICE = {"剣崎": dict(intonationScale=1.05)}
 HUMANIZE = True
 # AivisSpeech の声の基本（intonationScale は「感情の強さ」、tempoDynamicsScale は話す速さの緩急）
-AIVIS_VOICE = dict(speedScale=0.87, intonationScale=1.0, tempoDynamicsScale=1.1, postPhonemeLength=0.6)
+AIVIS_VOICE = dict(speedScale=0.87, intonationScale=1.3, tempoDynamicsScale=1.3, postPhonemeLength=0.6)
+# 数文をまとめて読ませる（前後の文を見て読むので流れが自然になる）。1回にまとめる上限
+GROUP_MAX_LINES, GROUP_MAX_CHARS = 4, 160
 # 台本で `剣崎{小声,ゆっくり}> ...` のように書ける話し方の指定
 MODS = {
     "ゆっくり": dict(speed=0.88),
@@ -178,6 +180,92 @@ def tts(text, speaker, cache, mods=()):
         else:
             raw.rename(path)
     return load_audio(path)
+
+
+def fewer_commas(text):
+    """文の途中の短いことば（4文字以下：「まだ、」「もう、」「と、」など）のあとの読点を読まない。
+    読点ごとに止まると、ぶつ切りで機械っぽく聞こえるため。文頭の「ただ、」などは残す。字幕は台本のまま"""
+    parts = text.split("、")
+    out = parts[0]
+    for i in range(1, len(parts)):
+        out += ("" if i - 1 > 0 and len(parts[i - 1]) <= 4 else "、") + parts[i]
+    return out
+
+
+def say_text(text, mods):
+    t = spoken(text)
+    return t if "ため" in mods else fewer_commas(t)
+
+
+def tts_group(lines, speaker, cache, mods=()):
+    """数文をまとめて読ませ、文の切れ目の無音で1文ずつに切り分けて返す。うまく切れなければ None"""
+    texts = [say_text(t, mods) for t in lines]
+    whole = tts("".join(texts), speaker, cache, mods)
+    hop = SR // 100
+    nfr = len(whole) // hop
+    db = 20 * np.log10(np.sqrt(np.mean(whole[:nfr * hop].reshape(nfr, hop) ** 2, axis=1)) + 1e-9)
+    loud = np.where(db > db.max() - 35)[0]
+    s0, s1 = loud[0], loud[-1]
+    quiet = db < db.max() - 35
+    runs, i = [], s0
+    while i < s1:
+        if quiet[i]:
+            j = i
+            while j < s1 and quiet[j]:
+                j += 1
+            if j - i >= 18:
+                runs.append((i, j))
+            i = j
+        else:
+            i += 1
+    lens = [len(t) for t in texts]
+    cum = np.cumsum(lens) / sum(lens)
+    span = s1 - s0
+    cuts, prev = [], s0
+    for k in range(len(texts) - 1):
+        e = s0 + span * cum[k]
+        best, bs = None, 0
+        for a, b in runs:
+            if a <= prev:
+                continue
+            sc = (b - a) * np.exp(-(((a + b) / 2 - e) / (0.12 * span + 50)) ** 2)
+            if sc > bs:
+                best, bs = (a, b), sc
+        if not best:
+            return None
+        cuts.append((best[0] + best[1]) // 2)
+        prev = best[1]
+    edges = [0] + [c * hop for c in cuts] + [len(whole)]
+    clips = [whole[edges[k]:edges[k + 1]] for k in range(len(texts))]
+    exp_len = [span * hop * l / sum(lens) for l in lens]
+    if any(not (0.45 < len(c) / e < 2.2) for c, e in zip(clips, exp_len)):
+        return None
+    return clips
+
+
+def plan_groups(events):
+    """まとめて読ませる文のかたまりを決める（同じ人・同じ話し方で、間や暗転などをはさまない文）。
+    戻り値：最初の文の位置 → そのかたまりの文の位置の一覧"""
+    groups, cur = {}, []
+    def close():
+        if len(cur) > 1:
+            groups[cur[0]] = list(cur)
+        cur.clear()
+    for i, ev in enumerate(events):
+        if ev[0] == "say":
+            if cur:
+                first = events[cur[0]]
+                if (ev[1], ev[3]) != (first[1], first[3]) or len(cur) >= GROUP_MAX_LINES or \
+                        sum(len(events[j][2]) for j in cur) + len(ev[2]) > GROUP_MAX_CHARS:
+                    close()
+            if SPEAKERS[ev[1]][2] == "aivis" and "ため" not in ev[3]:
+                cur.append(i)
+            else:
+                close()
+        elif ev[0] not in ("image", "title"):
+            close()
+    close()
+    return groups
 
 
 def breath(rng):
@@ -332,11 +420,21 @@ def main():
     t = 0.0
     voice_clips, se_clips, bgm_marks, segments, titles, cues, chapters, bigtitles = [], [], [], [], [], [], [], []
     used_speakers = set()
-    for ev in parse(script):
+    events = parse(script)
+    pre, n_group, n_fallback = {}, 0, 0
+    for first, idx in plan_groups(events).items():
+        clips = tts_group([events[j][2] for j in idx], events[first][1], cache, events[first][3])
+        if clips:
+            pre.update(zip(idx, clips))
+            n_group += 1
+        else:
+            n_fallback += 1
+    print(f"まとめ読み {n_group} か所（切り分けに失敗して1文ずつにしたところ {n_fallback}）")
+    for ei, ev in enumerate(events):
         kind = ev[0]
         if kind == "say":
             used_speakers.add(SPEAKERS[ev[1]][1])
-            clip = tts(spoken(ev[2]), ev[1], cache, ev[3])
+            clip = pre[ei] if ei in pre else tts(say_text(ev[2], ev[3]), ev[1], cache, ev[3])
             voice_clips.append((t, clip))
             cues += caption_cues(t, len(clip) / SR, shown(ev[2]), ev[1])
             t += len(clip) / SR
