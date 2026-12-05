@@ -12,17 +12,19 @@ Instagram アカウント **@deai.kouryaku**（Windsor.ai 経由、account id `1
 - キャプション：4〜5行＋「📌保存して〜」＋ハッシュタグ4個（#マッチングアプリ #マチアプ #マチアプ男子 ＋テーマ1個）。
 
 ## 毎回の実行手順
-1. `git pull` して最新にする。日付は **JST** で判断する（`TZ=Asia/Tokyo date +%F`）。
-2. `posts/` から `post_at` が今日で `status: "ready"` のものを探す。
-   - 無ければ作る：`notes/topics.md` の「未使用」から一番上を選び、`posts/<日付>_<英語スラッグ>.json` を既存と同じ形で書く。
+1. `git pull` して最新にし、`node tools/reels.js status` を実行。出てきた `todo` だけをやる（日付は JST で自動判定）。
+2. 今日の投稿が無ければ作る：
+   - `notes/topics.md` の「未使用」から一番上を選び、`posts/<日付>_<英語スラッグ>.json` を既存と同じ形で書く。
      `notes/history.md` と直近4週の投稿とテーマ・例文が被らないこと。
-   - `node generator/make.js posts/<id>.json` で動画を作る。`build/<id>/s*.png` を目で確認し、はみ出し・不自然な改行があれば直して作り直す。
+   - `node tools/reels.js build <id>` で動画を作る。`build/<id>/s*.png` を目で確認し、はみ出し・不自然な改行があれば直して作り直す。
+     build は1本につき3回まで（スクリプトが止める）。それでも直らなければ `notes/alerts.md` に書いて止まる。
    - commit して push（main）。
-3. 動画URLが取れるか確認：`https://raw.githubusercontent.com/takeuchihiroki114-create/deai-reels/main/videos/<id>.mp4` が 200 を返すこと。
+3. 動画URLが取れるか確認：`node tools/reels.js check-url <id>` が exit 0（raw URL が 200）。
 4. Windsor.ai の `execute_action`（connector `instagram`、action `create_video_post`、account `17841432859250886`）で投稿。
    params: `video_url`, `caption`, `share_to_feed: true`。
    raw URL が拒否されたら `https://cdn.jsdelivr.net/gh/takeuchihiroki114-create/deai-reels@main/videos/<id>.mp4` で1回だけ再試行。
-5. 成功したら json を `status: "posted"`, `media_id`, `posted_at` に更新し、`notes/history.md` に1行追記、使ったテーマを `notes/topics.md` で「使用済み」に移す。push。
+   投稿の直前に hook（`tools/reels.js guard`）が確認し、json を `status: "posting"` にする。止められたら理由を読んで従い、hook を外して回避しない。
+5. 成功したら `node tools/reels.js posted <id> <media_id>` で json を更新し、`notes/history.md` に1行追記、使ったテーマを `notes/topics.md` で「使用済み」に移す。push。
 6. 次の投稿日分がまだ無ければ、同じ手順2で **1本先まで** 作って push しておく（`status: "ready"`）。
 7. **月曜だけ**：Windsor `get_data` で直近7日の各投稿の reach / views / saved / shares / follows / skip rate とフォロワー数を取り、
    `notes/weekly-<日付>.md` に「伸びた・伸びなかった・次に変えること」を3行ずつ書く。結果に合わせて topics の順番やフックの書き方を調整する。
@@ -30,7 +32,6 @@ Instagram アカウント **@deai.kouryaku**（Windsor.ai 経由、account id `1
 ## 失敗したとき
 - Windsor のアカウントが inactive（パスワード変更など）・認証エラー・投稿拒否のときは、投稿をやり直し続けない。
   `notes/alerts.md` に状況を書いて push し、チャットでオーナーに「何が止まっていて、何をしてほしいか」を小学生にも分かる言葉で伝える。
-- 同じ日に2回投稿しない（json の status で必ず確認）。
 - Windsor.ai はお試し（Trial）中。終了後は無料プラン（データ元1つ・アカウント1つ）で続ける方針（オーナー了承済み）。
   プランが原因で投稿やデータ取得が止まったら、Instagram 公式 Graph API（無料）への切り替えをオーナーに提案する。勝手に有料プランへ進めない。
-- 投稿APIがタイムアウトしたときは、すぐに再投稿しない（二重投稿になる）。get_data で今日の media を確認し、出ていなければオーナーにアプリで確認してもらってから再投稿する。
+- 投稿APIがタイムアウトしたときは json が `"posting"` のまま残り、再投稿は hook が止める。get_data で今日の media を確認し、出ていれば `posted` で記録。出ていなければオーナーにアプリで確認してもらい、未公開なら status を `ready` に戻して再投稿する。
