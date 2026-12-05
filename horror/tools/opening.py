@@ -25,9 +25,11 @@ CLICK_ON, VOICE_AT, NAME_AT, CLICK_OFF = 0.35, 0.6, 2.55, 4.45
 # 怪談番組のナレーター風：一文を通して読ませ（区切って読ませると次の言葉が食い気味になる）、
 # 読点の切れ目にあとから無音を足して間を作る。ゆっくり・抑揚ひかえめ・声を下げ、近くで話すような低音。
 # 響き（エコー）は付けない（オーナー指示）
-VOICE_STYLE = 1310138979   # 阿井田 茂 Heavy（--style で変えられる）
-VOICE_SPEED = 0.78
-VOICE_INTON = 0.9
+VOICE_STYLE = 118          # VOICEVOX 夜語トバリ（オーナー決定で本編の語りとそろえた。前は AivisSpeech 阿井田 茂 Heavy 1310138979）
+VOICE_ENGINE = "voicevox"  # voicevox / aivis（--engine で変えられる）
+VOICE_SPEED = 0.8
+VOICE_INTON = 1.0
+VOICE_PITCH_SCALE = -0.03  # エンジン側で少しだけ低く（本編の語りと同じ）
 PAUSES = [0.7, 0.7]        # 読点で足す間（秒）
 VOICE_PITCH = 1.0          # 声の高さ（1.0=そのまま＝オーナー決定。下げると響いて聞こえる）
 NARRATOR_CHAIN = ("highpass=f=60,equalizer=f=120:t=q:w=1:g=4,equalizer=f=3000:t=q:w=1.2:g=-3,deesser=i=0.4,"
@@ -58,15 +60,20 @@ def motif():
     return (y / np.max(np.abs(y))).astype(np.float32)
 
 
-def narrate(line, style, pitch, work):
+def narrate(line, style, pitch, work, engine=VOICE_ENGINE):
     """一文を通して合成 → 読点の切れ目（音の小さいところ）に無音を足す → 声の高さを下げる"""
+    url = build.AIVIS if engine == "aivis" else build.ENGINE
     q = json.load(urllib.request.urlopen(urllib.request.Request(
-        f"{build.AIVIS}/audio_query?" + urllib.parse.urlencode({"text": build.spoken(line), "speaker": style}), method="POST")))
-    q.update(speedScale=VOICE_SPEED, intonationScale=VOICE_INTON, tempoDynamicsScale=1.0,
+        f"{url}/audio_query?" + urllib.parse.urlencode({"text": build.spoken(line), "speaker": style}), method="POST")))
+    q.update(speedScale=VOICE_SPEED, intonationScale=VOICE_INTON,
              prePhonemeLength=0.15, postPhonemeLength=0.6, outputSamplingRate=SR)
+    if engine == "aivis":
+        q.update(tempoDynamicsScale=1.0)
+    else:
+        q.update(pitchScale=VOICE_PITCH_SCALE)
     raw = work / "line_raw.wav"
     raw.write_bytes(urllib.request.urlopen(urllib.request.Request(
-        f"{build.AIVIS}/synthesis?speaker={style}", data=json.dumps(q).encode(),
+        f"{url}/synthesis?speaker={style}", data=json.dumps(q).encode(),
         headers={"Content-Type": "application/json"})).read())
     x = build.load_audio(raw)
     # 10ms ごとの音量。話している範囲の内側で、音が小さい区間を探す
@@ -116,7 +123,8 @@ def main():
     ap.add_argument("--name", required=True, help="チャンネル名")
     ap.add_argument("--line", default="今夜も、少しだけ怖い話を。")
     ap.add_argument("--out", default="output/_opening/opening.mp4")
-    ap.add_argument("--style", type=int, default=VOICE_STYLE, help="声のスタイルID（AivisSpeech）")
+    ap.add_argument("--style", type=int, default=VOICE_STYLE, help="声のスタイルID")
+    ap.add_argument("--engine", choices=["voicevox", "aivis"], default=VOICE_ENGINE)
     ap.add_argument("--pitch", type=float, default=VOICE_PITCH, help="声の高さ（1.0=そのまま）")
     a = ap.parse_args()
 
@@ -126,13 +134,14 @@ def main():
     for d in (out.parent, work, cache):
         d.mkdir(parents=True, exist_ok=True)
     try:
-        urllib.request.urlopen(f"{build.AIVIS}/version", timeout=3)
+        eng = build.AIVIS if a.engine == "aivis" else build.ENGINE
+        urllib.request.urlopen(f"{eng}/version", timeout=3)
     except Exception:
-        sys.exit(f"音声エンジン（{build.AIVIS}）につながりません。音声は作らずに止めます。")
+        sys.exit(f"音声エンジン（{eng}）につながりません。音声は作らずに止めます。")
 
     # ---- 音 ----
     global DUR, NAME_AT, CLICK_OFF
-    clip = narrate(a.line, a.style, a.pitch, work)
+    clip = narrate(a.line, a.style, a.pitch, work, a.engine)
     vlen = len(clip) / SR
     NAME_AT = VOICE_AT + max(vlen - 1.3, 1.2)   # 最後のひとことの途中で名前が出はじめる
     CLICK_OFF = VOICE_AT + vlen + 0.9
