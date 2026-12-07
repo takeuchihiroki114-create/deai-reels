@@ -44,6 +44,16 @@ SPEAKERS = {
     "立神": (87094656, "AivisSpeech:立神ケイ", "aivis"),
     "剣崎": (21, "VOICEVOX:剣崎雌雄", "voicevox"),
     "青山": (84, "VOICEVOX:青山龍星", "voicevox"),
+    # 『言い伝えの三話』の登場人物（ホラーらしい声：低い・しわがれた・おびえた声）
+    "長老": (391794336, "AivisSpeech:ろてじん（長老ボイス）", "aivis"),
+    "声": (391794336, "AivisSpeech:ろてじん（長老ボイス）", "aivis"),          # 山から呼ぶ、祖父に似た声
+    "いとこ": (33, "VOICEVOX:白上虎太郎", "voicevox"),                        # びくびく
+    "父親": (53, "VOICEVOX:麒ヶ島宗麟", "voicevox"),
+    "友人": (52, "VOICEVOX:雀松朱司", "voicevox"),
+    "戸の声": (14, "VOICEVOX:冥鳴ひまり", "voicevox"),                      # 戸の向こうの女の声
+    "区長": (1310138979, "AivisSpeech:阿井田 茂", "aivis"),                  # Heavy
+    "先輩A": (11, "VOICEVOX:玄野武宏", "voicevox"),
+    "役場": (21, "VOICEVOX:剣崎雌雄", "voicevox"),
 }
 # 話し方の基本。HUMANIZE=True で、文ごと・音ごとに小さなゆらぎを入れて人が読んでいるように近づける
 VOICE = dict(speedScale=0.92, intonationScale=1.15, pitchScale=0.0, volumeScale=1.0,
@@ -71,7 +81,13 @@ MODS = {
 }
 # 声のエコー：一回だけ跳ね返る音より、短い反射を重ねたほうが部屋で話しているように聞こえる
 # 声の高さを下げる（声の質＝フォルマントは保ったまま。1.0=そのまま、0.89≒2半音下げ）
-PITCH_SHIFT = {"青山": 0.94, "剣崎": 0.92}
+PITCH_SHIFT = {"青山": 0.94, "剣崎": 0.92, "声": 0.88, "父親": 0.95, "戸の声": 0.94, "区長": 0.97}
+# 人物ごとの音の加工（遠くの林から・戸ごし・電話ごし）
+SPEAKER_FX = {
+    "声": "lowpass=f=2300,aecho=0.8:0.7:110|240|400:0.35|0.25|0.15",
+    "戸の声": "highpass=f=160,lowpass=f=1500,aecho=0.8:0.5:35|80:0.3|0.18",
+    "役場": "highpass=f=380,lowpass=f=3200,acompressor=threshold=-20dB:ratio=4",
+}
 # マイクで録ったような質感：低音を少し足す→機械っぽい高音を少し抑える→歯擦音を抑える→音量の波をならす
 VOICE_CHAIN = ("highpass=f=70,equalizer=f=140:t=q:w=1:g=3,equalizer=f=3200:t=q:w=1.2:g=-2.5,"
                "deesser=i=0.4,acompressor=threshold=-22dB:ratio=3:attack=8:release=150:makeup=2")
@@ -167,7 +183,9 @@ def tts(text, speaker, cache, mods=()):
     ENGINE_URL = engine_url(speaker)
     voice = {**VOICE, **(AIVIS_VOICE if aivis else {}), **SPEAKER_VOICE.get(speaker, {})}
     shift = PITCH_SHIFT.get(speaker, 1.0)
-    key = hashlib.sha1(json.dumps([text, speaker_id, voice, sorted(mods), HUMANIZE, 2, shift, ENGINE_URL],
+    fx = SPEAKER_FX.get(speaker, "")
+    key = hashlib.sha1(json.dumps([text, speaker_id, voice, sorted(mods), HUMANIZE, 2, shift, ENGINE_URL]
+                                  + ([fx] if fx else []),
                                   ensure_ascii=False).encode()).hexdigest()[:16]
     path = cache / f"{key}.wav"
     if not path.exists():
@@ -181,9 +199,10 @@ def tts(text, speaker, cache, mods=()):
                                    headers={"Content-Type": "application/json"})
         raw = path.with_suffix(".raw.wav")
         raw.write_bytes(urllib.request.urlopen(s).read())
-        if shift != 1.0:
-            run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(raw), "-af",
-                 f"rubberband=pitch={shift}:formant=preserved:transients=smooth", str(path)])
+        if shift != 1.0 or fx:
+            af = ",".join(f for f in [f"rubberband=pitch={shift}:formant=preserved:transients=smooth"
+                                      if shift != 1.0 else "", fx] if f)
+            run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(raw), "-af", af, str(path)])
             raw.unlink()
         else:
             raw.rename(path)
