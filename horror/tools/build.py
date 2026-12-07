@@ -78,6 +78,11 @@ SPEAKERS = {
     "わらし": (71, "VOICEVOX:満別花丸", "voicevox"),                          # ささやき
     "棟梁": (21, "VOICEVOX:剣崎雌雄", "voicevox"),
     "医者": (52, "VOICEVOX:雀松朱司", "voicevox"),
+    "客の父": (11, "VOICEVOX:玄野武宏", "voicevox"),
+    "番頭電話": (1310138979, "AivisSpeech:阿井田 茂", "aivis"),             # 電話ごし
+    "女将電話": (16, "VOICEVOX:九州そら", "voicevox"),                       # 電話ごし
+    "姉": (8, "VOICEVOX:春日部つむぎ", "voicevox"),
+    "姪": (46, "VOICEVOX:小夜/SAYO", "voicevox"),
 }
 # 話し方の基本。HUMANIZE=True で、文ごと・音ごとに小さなゆらぎを入れて人が読んでいるように近づける
 VOICE = dict(speedScale=0.85, intonationScale=1.15, pitchScale=0.0, volumeScale=1.0,
@@ -115,6 +120,8 @@ SPEAKER_FX = {
     "役場": "highpass=f=380,lowpass=f=3200,acompressor=threshold=-20dB:ratio=4",
     "母電話": "highpass=f=380,lowpass=f=3200,acompressor=threshold=-20dB:ratio=4",
     "叔母電話": "highpass=f=380,lowpass=f=3200,acompressor=threshold=-20dB:ratio=4",
+    "番頭電話": "highpass=f=380,lowpass=f=3200,acompressor=threshold=-20dB:ratio=4",
+    "女将電話": "highpass=f=380,lowpass=f=3200,acompressor=threshold=-20dB:ratio=4",
     "わらし": "aecho=0.8:0.6:60|130:0.3|0.18",
     "山の声": "lowpass=f=2000,aecho=0.8:0.75:130|280|460:0.4|0.28|0.16",
 }
