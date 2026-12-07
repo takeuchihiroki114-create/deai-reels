@@ -54,6 +54,19 @@ SPEAKERS = {
     "区長": (1310138979, "AivisSpeech:阿井田 茂", "aivis"),                  # Heavy
     "先輩A": (11, "VOICEVOX:玄野武宏", "voicevox"),
     "役場": (21, "VOICEVOX:剣崎雌雄", "voicevox"),
+    # 『山の神の日』の登場人物
+    "祖母": (109, "VOICEVOX:東北イタコ", "voicevox"),
+    "タカシ": (12, "VOICEVOX:白上虎太郎", "voicevox"),
+    "タカシ小": (33, "VOICEVOX:白上虎太郎", "voicevox"),                     # びくびく
+    "山の声": (88, "VOICEVOX:後鬼", "voicevox"),                             # 鬼ver.
+    "母": (14, "VOICEVOX:冥鳴ひまり", "voicevox"),
+    "叔母": (16, "VOICEVOX:九州そら", "voicevox"),
+    "叔父": (53, "VOICEVOX:麒ヶ島宗麟", "voicevox"),
+    "運転手": (21, "VOICEVOX:剣崎雌雄", "voicevox"),
+    "妻": (2, "VOICEVOX:四国めたん", "voicevox"),
+    "娘": (46, "VOICEVOX:小夜/SAYO", "voicevox"),
+    "母電話": (14, "VOICEVOX:冥鳴ひまり", "voicevox"),                        # 電話ごし
+    "叔母電話": (16, "VOICEVOX:九州そら", "voicevox"),
 }
 # 話し方の基本。HUMANIZE=True で、文ごと・音ごとに小さなゆらぎを入れて人が読んでいるように近づける
 VOICE = dict(speedScale=0.85, intonationScale=1.15, pitchScale=0.0, volumeScale=1.0,
@@ -81,12 +94,16 @@ MODS = {
 }
 # 声のエコー：一回だけ跳ね返る音より、短い反射を重ねたほうが部屋で話しているように聞こえる
 # 声の高さを下げる（声の質＝フォルマントは保ったまま。1.0=そのまま、0.89≒2半音下げ）
-PITCH_SHIFT = {"青山": 0.94, "剣崎": 0.92, "声": 0.88, "父親": 0.95, "戸の声": 0.94, "区長": 0.97}
+PITCH_SHIFT = {"青山": 0.94, "剣崎": 0.92, "声": 0.88, "父親": 0.95, "戸の声": 0.94, "区長": 0.97,
+               "祖母": 0.93, "山の声": 0.8, "叔母": 0.96, "叔母電話": 0.96, "叔父": 0.95, "運転手": 0.95}
 # 人物ごとの音の加工（遠くの林から・戸ごし・電話ごし）
 SPEAKER_FX = {
     "声": "lowpass=f=2300,aecho=0.8:0.7:110|240|400:0.35|0.25|0.15",
     "戸の声": "highpass=f=160,lowpass=f=1500,aecho=0.8:0.5:35|80:0.3|0.18",
     "役場": "highpass=f=380,lowpass=f=3200,acompressor=threshold=-20dB:ratio=4",
+    "母電話": "highpass=f=380,lowpass=f=3200,acompressor=threshold=-20dB:ratio=4",
+    "叔母電話": "highpass=f=380,lowpass=f=3200,acompressor=threshold=-20dB:ratio=4",
+    "山の声": "lowpass=f=2000,aecho=0.8:0.75:130|280|460:0.4|0.28|0.16",
 }
 # マイクで録ったような質感：低音を少し足す→機械っぽい高音を少し抑える→歯擦音を抑える→音量の波をならす
 VOICE_CHAIN = ("highpass=f=70,equalizer=f=140:t=q:w=1:g=3,equalizer=f=3200:t=q:w=1.2:g=-2.5,"
