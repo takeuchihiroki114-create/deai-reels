@@ -52,10 +52,18 @@ function scenes(r) {
   fs.writeFileSync(path.join(build, 'list.txt'), list);
   await browser.close();
 
+  // BGM: spec "bgm" names a file in music/ (e.g. "lofi.mp3"). Faded in/out, kept quiet. Falls back to silence.
   const out = path.join(root, 'videos', `${r.id}.mp4`);
+  const total = sc.reduce((a, s) => a + s.d, 0);
+  const bgm = r.bgm && path.join(root, 'music', r.bgm);
+  const audioIn = bgm && fs.existsSync(bgm)
+    ? ['-stream_loop', '-1', '-i', bgm]
+    : ['-f', 'lavfi', '-i', 'anullsrc=r=44100:cl=stereo'];
+  if (r.bgm && !(bgm && fs.existsSync(bgm))) console.error(`warning: music/${r.bgm} not found, using silence`);
+  const afilter = `[1:a]volume=0.55,afade=t=in:d=0.3,afade=t=out:st=${(total - 1.2).toFixed(2)}:d=1.2,atrim=0:${total.toFixed(2)}[a]`;
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', path.join(build, 'list.txt'),
-    '-f', 'lavfi', '-i', 'anullsrc=r=44100:cl=stereo', '-vf', 'fps=30,format=yuv420p',
-    '-c:v', 'libx264', '-profile:v', 'high', '-crf', '20', '-c:a', 'aac', '-b:a', '128k',
-    '-shortest', '-movflags', '+faststart', out], { stdio: 'inherit' });
+    ...audioIn, '-filter_complex', afilter, '-map', '0:v', '-map', '[a]', '-vf', 'fps=30,format=yuv420p',
+    '-c:v', 'libx264', '-profile:v', 'high', '-crf', '20', '-c:a', 'aac', '-b:a', '128k', '-ar', '44100',
+    '-t', total.toFixed(2), '-movflags', '+faststart', out], { stdio: 'inherit' });
   console.log(out);
 })();

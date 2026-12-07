@@ -7,6 +7,8 @@ Instagram アカウント **@deai.kouryaku**（Windsor.ai 経由、account id `1
 - ジャンル：マッチングアプリ攻略。将来はマチアプ関連のアフィリエイト・案件で収益化。
 - ターゲット：**20〜30代男性だけ**。女性目線の「見極め」「安全対策」ネタは使わない。
 - 形式：顔出しなし、スマホのトーク画面風 NG→OK リール（約16秒）。`generator/make.js` の形式で統一。
+- BGM：`music/` のオリジナル曲（vidIQ で生成・著作権フリー）を spec の `"bgm"` に指定して必ず付ける。`lofi.mp3` と `citypop.mp3` を交互に使う。
+  vidIQ クレジットは月150（毎月2日ごろ回復）。曲の新規生成は25かかるので、月1曲までにする。
 - トーン：男性の失敗を責めずに、すぐ使える直し方を具体的に示す。女性を見下す・駆け引きで操る・性的な内容は書かない。
 - 根拠のない数字（「9割」など）や事実と言えない断定は書かない。
 - キャプション：4〜5行＋「📌保存して〜」＋ハッシュタグ4個（#マッチングアプリ #マチアプ #マチアプ男子 ＋テーマ1個）。
@@ -28,6 +30,10 @@ Instagram アカウント **@deai.kouryaku**（Windsor.ai 経由、account id `1
 6. 次の投稿日分がまだ無ければ、同じ手順2で **1本先まで** 作って push しておく（`status: "ready"`）。
 7. **月曜だけ**：Windsor `get_data` で直近7日の各投稿の reach / views / saved / shares / follows / skip rate とフォロワー数を取り、
    `notes/weekly-<日付>.md` に「伸びた・伸びなかった・次に変えること」を3行ずつ書く。結果に合わせて topics の順番やフックの書き方を調整する。
+   さらに **vidIQ の `vidiq_instagram_tiktok_outlier_search` を1回だけ**（5クレジット）使い、直近30日に伸びた日本の男性向け恋愛・マチアプ系リールを調べる
+   （query 例「マッチングアプリ 男性向け メッセージ術」、audienceQuery `Culture/Region: Japan/Japanese; Global: false; Demographics: single men 20-35 using dating apps;`、descriptionLanguage ["ja"]）。
+   伸びた投稿の「最初の3秒の文字」「形」「音」から、**この週の3本に取り入れる工夫を1〜2個**決めて weekly ノートに書き、次の3本のフック・構成に実際に反映する。
+   他アカウントの文章や構成をそのまま写さない。「〇〇テクニック」「心理学で落とす」系の駆け引き・操作ネタは取り入れない。
 
 ## 失敗したとき
 - Windsor のアカウントが inactive（パスワード変更など）・認証エラー・投稿拒否のときは、投稿をやり直し続けない。
