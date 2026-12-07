@@ -56,17 +56,17 @@ SPEAKERS = {
     "役場": (21, "VOICEVOX:剣崎雌雄", "voicevox"),
 }
 # 話し方の基本。HUMANIZE=True で、文ごと・音ごとに小さなゆらぎを入れて人が読んでいるように近づける
-VOICE = dict(speedScale=0.92, intonationScale=1.15, pitchScale=0.0, volumeScale=1.0,
+VOICE = dict(speedScale=0.85, intonationScale=1.15, pitchScale=0.0, volumeScale=1.0,
              prePhonemeLength=0.1, postPhonemeLength=0.5, outputSamplingRate=SR)
 NARRATOR = "語り"     # 語り手。それ以外の話者は字幕の色を変える
 SPEAKER_VOICE = {"剣崎": dict(intonationScale=1.05),
                  # 夜語トバリ：低め・ゆっくり（聞き比べで決めた設定）
-                 "語り": dict(speedScale=0.85, pitchScale=-0.03, intonationScale=1.1)}
+                 "語り": dict(speedScale=0.78, pitchScale=-0.03, intonationScale=1.1)}   # 0.85 → 0.78（オーナー：全体的に遅めに）
 # 音ごとのゆらぎを入れない声（そのままの読みが自然なもの）
 PLAIN = {"語り"}
 HUMANIZE = True
 # AivisSpeech の声の基本（intonationScale は「感情の強さ」、tempoDynamicsScale は話す速さの緩急）
-AIVIS_VOICE = dict(speedScale=0.87, intonationScale=1.3, tempoDynamicsScale=1.3, postPhonemeLength=0.6)
+AIVIS_VOICE = dict(speedScale=0.80, intonationScale=1.3, tempoDynamicsScale=1.3, postPhonemeLength=0.6)
 # 数文をまとめて読ませる（前後の文を見て読むので流れが自然になる）。1回にまとめる上限
 GROUP_MAX_LINES, GROUP_MAX_CHARS = 4, 160
 # 台本で `剣崎{小声,ゆっくり}> ...` のように書ける話し方の指定
@@ -95,7 +95,10 @@ VOICE_FX = "aecho=0.8:0.6:19|37|61:0.10|0.07|0.04"   # 部屋の響き（薄く�
 BREATH = 0.7          # 文の前に息を吸う音を入れる割合（0で無し）
 BREATH_DB = -26       # 息の大きさ（声の平均に対して）
 ROOM_TONE_DB = -62    # 無音部分にうっすら残す部屋の空気の音（0なら無し）
-BGM_DB = -18         # BGM はナレーションより 18dB 小さく（聞こえるけれど邪魔しない）
+BGM_DB = -22         # BGM はナレーションより 22dB 小さく（オーナー：声とかぶらないように。前は -18）
+BGM_DUCK_DB = -9     # 声が出ている間は、BGM をさらに 9dB 下げる（話し終わると戻る）
+BGM_EQ = "equalizer=f=1800:t=o:w=2:g=-6"   # 声と重なる音域（中高音）を BGM から削る
+LINE_GAP = 0.35      # 文と文のあいだに足す間（秒）。ゆっくり語るため
 LOUDNESS = -16       # 仕上げの音量（LUFS）。YouTube の基準 -14 より少し控えめ
 SE_GAIN = 0.8
 FADE_IN, FADE_OUT = 2.0, 1.0
@@ -464,7 +467,7 @@ def main():
             clip = pre[ei] if ei in pre else tts(say_text(ev[2], ev[3]), ev[1], cache, ev[3])
             voice_clips.append((t, clip))
             cues += caption_cues(t, len(clip) / SR, shown(ev[2]), ev[1])
-            t += len(clip) / SR
+            t += len(clip) / SR + LINE_GAP
         elif kind == "pause":
             t += ev[1]
         elif kind == "black":
@@ -532,7 +535,9 @@ def main():
         c = c[: n - i]
         se[i:i + len(c)] += c * SE_GAIN
 
-    bgm_src = load_audio(ROOT / args.bgm)
+    run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(ROOT / args.bgm), "-af", BGM_EQ,
+         "-ar", str(SR), "-ac", "1", str(bgm_eq := work / "bgm_eq.wav")])
+    bgm_src = load_audio(bgm_eq)
     reps = int(np.ceil(n / len(bgm_src)))
     bgm = np.tile(bgm_src, reps)[:n]
     gain = np.zeros(n, np.float32)
@@ -555,7 +560,19 @@ def main():
     voice_rms = np.sqrt(np.mean(voice[speech] ** 2)) if speech.any() else 0.1
     bgm_rms = np.sqrt(np.mean(bgm ** 2)) + 1e-9
     bgm_gain = voice_rms / bgm_rms * 10 ** (BGM_DB / 20)
-    mix = voice + se + bgm * gain * bgm_gain
+    # 声が出ている間は BGM を下げる（すぐ下げて、ゆっくり戻す）
+    win = int(0.05 * SR)
+    env = np.convolve(np.abs(voice), np.ones(win) / win, mode="same") > 0.004
+    duck = np.where(env, 10 ** (BGM_DUCK_DB / 20), 1.0).astype(np.float32)
+    rel = 1 - np.exp(-1 / (0.6 * SR))      # 戻るときは 0.6 秒かけて
+    att = 1 - np.exp(-1 / (0.08 * SR))     # 下げるときは 0.08 秒で
+    sm = np.empty_like(duck); cur = 1.0
+    for k in range(0, n, 256):             # 256 サンプルごとに追いかける（速さのため）
+        target = duck[k]
+        a = att if target < cur else rel
+        cur += (target - cur) * (1 - (1 - a) ** 256)
+        sm[k:k + 256] = cur
+    mix = voice + se + bgm * gain * bgm_gain * sm
     mix = mix / (np.max(np.abs(mix)) + 1e-9) * 0.89
     mix_wav = work / "mix.wav"
     write_wav(mix_raw := work / "mix_raw.wav", mix[: int(SR * total)])
