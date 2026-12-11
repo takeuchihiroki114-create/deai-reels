@@ -30,7 +30,8 @@ Instagram アカウント **@deai.kouryaku**（Windsor.ai 経由、account id `1
 3. 動画URLが取れるか確認：`node tools/reels.js check-url <id>` が exit 0（raw URL が 200）。
 4. Windsor.ai の `execute_action`（connector `instagram`、action `create_video_post`、account `17841432859250886`）で投稿。
    params: `video_url`, `caption`, `share_to_feed: true`。
-   raw URL が拒否されたら `https://cdn.jsdelivr.net/gh/takeuchihiroki114-create/deai-reels@main/videos/<id>.mp4` で1回だけ再試行。
+   video_url は **jsDelivr** `https://cdn.jsdelivr.net/gh/takeuchihiroki114-create/deai-reels@main/videos/<id>.mp4` を使う（12/7〜12/10 は raw URL だと応答待ちの間に作業環境が再起動して投稿できなかった。jsDelivr では1回で成功）。
+   jsDelivr が拒否されたときだけ raw URL で1回再試行。
    投稿の直前に hook（`tools/reels.js guard`）が確認し、json を `status: "posting"` にする。止められたら理由を読んで従い、hook を外して回避しない。
 5. 成功したら `node tools/reels.js posted <id> <media_id>` で json を更新し、`notes/history.md` に1行追記、使ったテーマを `notes/topics.md` で「使用済み」に移す。push。
 6. 次の投稿日分がまだ無ければ、同じ手順2で **1本先まで** 作って push しておく（`status: "ready"`）。
