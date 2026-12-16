@@ -12,6 +12,9 @@ Instagram アカウント **@deai.kouryaku**（Windsor.ai 経由、account id `1
 - トーン：男性の失敗を責めずに、すぐ使える直し方を具体的に示す。女性を見下す・駆け引きで操る・性的な内容は書かない。
 - 根拠のない数字（「9割」など）や事実と言えない断定は書かない。
 - キャプション：4〜5行＋「📌保存して〜」＋ハッシュタグ4個（#マッチングアプリ #マチアプ #マチアプ男子 ＋テーマ1個）。
+- キャプション1行目は「インスタ内検索」で見つかる言葉を入れる（例「マッチングアプリのメッセージで返信が来ない人へ」）。
+- 伸びる指標は「最後まで見る」「DMで送る（シェア）」「保存」。最後の画面とキャプションで、**保存**か**友達に送る**のどちらか1つをはっきり促す（毎回交互）。
+- 成長の工夫の一覧と効果の記録は `notes/growth-plan.md`。週次レビューで効果を確かめ、効かないものはやめる。
 
 ## お金をかけない（オーナー指示・最優先）
 - **課金が発生する操作は一切しない。** 有料プランへの変更・アップグレード、クレジットやポイントの購入、支払い情報の登録、有料APIの利用開始はしない。オーナーに頼まれても、まず「お金がかかる」と伝えて確認する。
@@ -33,6 +36,10 @@ Instagram アカウント **@deai.kouryaku**（Windsor.ai 経由、account id `1
    video_url は **jsDelivr** `https://cdn.jsdelivr.net/gh/takeuchihiroki114-create/deai-reels@main/videos/<id>.mp4` を使う（12/7〜12/10 は raw URL だと応答待ちの間に作業環境が再起動して投稿できなかった。jsDelivr では1回で成功）。
    jsDelivr が拒否されたときだけ raw URL で1回再試行。
    投稿の直前に hook（`tools/reels.js guard`）が確認し、json を `status: "posting"` にする。止められたら理由を読んで従い、hook を外して回避しない。
+4b. 投稿できたら、同じ日に続けて（どれも無料・Windsor の execute_action）:
+   - **ストーリーズにも出す**：`create_story` に同じ jsDelivr の video_url（フォロワーの画面の上に出て、リールに来てもらう入口になる）。
+   - **最初のコメントを自分で付ける**：`create_comment`（media_id に今の投稿）。答えやすい2択の質問を1つ（例「初デート、昼と夜どっちで誘うことが多い？コメントで教えて👇」）。答えを強要しない・煽らない。
+   - spec に `"first_comment"` を書いておき、それを使う。
 5. 成功したら `node tools/reels.js posted <id> <media_id>` で json を更新し、`notes/history.md` に1行追記、使ったテーマを `notes/topics.md` で「使用済み」に移す。push。
 6. 次の投稿日分がまだ無ければ、同じ手順2で **1本先まで** 作って push しておく（`status: "ready"`）。
 7. **月曜だけ**：Windsor `get_data` で直近7日の各投稿の reach / views / saved / shares / follows / skip rate とフォロワー数を取り、
