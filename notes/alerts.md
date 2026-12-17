@@ -16,3 +16,8 @@
 - 2026-12-10 解決: jsDelivr の URL（cdn.jsdelivr.net/gh/...）で送ったら1回で公開できた（media 18077348492786646）。raw URL で再起動が続く場合は jsDelivr を使う。
 - 2026-12-14 判明: Windsor の get_action_history を見ると、再起動で止まった投稿（12/7・12/9・今日の1回目）は Windsor に届いていなかった。
   再起動のあとは get_action_history で今日の create_video_post が無いことを確かめれば、オーナー確認なしで ready に戻して再送してよい（二重投稿にならない）。
+
+## 2026-12-17 トライアルリールが使えない
+- create_video_post に trial_params を付けたら拒否: "The instagram account does not meet the trial reel follower requirement to create trial reels."
+- フォロワー数（74人）が足りないため。Instagram の条件を満たすまで木曜トライアルは出せない。投稿はされていない。
+- オーナーに「通常リールとして出すか」を確認中。
