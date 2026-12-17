@@ -20,4 +20,4 @@
 ## 2026-12-17 トライアルリールが使えない
 - create_video_post に trial_params を付けたら拒否: "The instagram account does not meet the trial reel follower requirement to create trial reels."
 - フォロワー数（74人）が足りないため。Instagram の条件を満たすまで木曜トライアルは出せない。投稿はされていない。
-- オーナーに「通常リールとして出すか」を確認中。
+- オーナー了承で通常リールとして投稿。木曜は通常リールに変更（12/17）。

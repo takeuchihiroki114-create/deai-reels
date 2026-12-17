@@ -25,8 +25,8 @@ const save = p => fs.writeFileSync(fileOf(p.id), JSON.stringify(p, null, 2) + '\
 const all = () => fs.readdirSync(postsDir).filter(f => f.endsWith('.json')).map(f => load(f.slice(0, -5)));
 
 // 曜日ごとの投稿の種類（JS の getUTCDay：0=日 1=月 … 6=土）
-//   reel = 通常リール（月水金） / trial = トライアルリール（木・フォロワー外だけ） / carousel = 週まとめカルーセル（日）
-const SCHEDULE = { 1: 'reel', 3: 'reel', 4: 'trial', 5: 'reel', 0: 'carousel' };
+//   reel = 通常リール（月水木金） / trial = トライアルリール（今は使わない：フォロワー数の条件を満たしていない） / carousel = 週まとめカルーセル（日）
+const SCHEDULE = { 1: 'reel', 3: 'reel', 4: 'reel', 5: 'reel', 0: 'carousel' };
 const dow = date => new Date(date + 'T00:00:00Z').getUTCDay();
 const kindOf = date => SCHEDULE[dow(date)] || null;
 const specKind = p => p.kind || 'reel';
