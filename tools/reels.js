@@ -4,6 +4,7 @@
 //   node tools/reels.js build <id>      動画を作る（1本につき最大3回。超えたら止まる）
 //   node tools/reels.js check-url <id>  raw URL が 200 か確かめる
 //   node tools/reels.js posted <id> <media_id>   投稿成功を json に記録
+//   node tools/reels.js carousel        日曜：今週のリールをまとめたカルーセル画像を作る
 //   node tools/reels.js guard           Claude Code の PreToolUse hook 用（二重投稿を止める）
 const fs = require('fs');
 const path = require('path');
@@ -23,13 +24,20 @@ const load = id => JSON.parse(fs.readFileSync(fileOf(id), 'utf8'));
 const save = p => fs.writeFileSync(fileOf(p.id), JSON.stringify(p, null, 2) + '\n');
 const all = () => fs.readdirSync(postsDir).filter(f => f.endsWith('.json')).map(f => load(f.slice(0, -5)));
 
-// 月・水・金（JS の getUTCDay で 1,3,5）。date より後の最初の投稿日。
-function nextPostDate(date) {
+// 曜日ごとの投稿の種類（JS の getUTCDay：0=日 1=月 … 6=土）
+//   reel = 通常リール（月水金） / trial = トライアルリール（木・フォロワー外だけ） / carousel = 週まとめカルーセル（日）
+const SCHEDULE = { 1: 'reel', 3: 'reel', 4: 'trial', 5: 'reel', 0: 'carousel' };
+const dow = date => new Date(date + 'T00:00:00Z').getUTCDay();
+const kindOf = date => SCHEDULE[dow(date)] || null;
+const specKind = p => p.kind || 'reel';
+// date より後の最初の投稿日（skip に入っている種類は飛ばす）
+function nextPostDate(date, skip = []) {
   const d = new Date(date + 'T00:00:00Z');
-  do d.setUTCDate(d.getUTCDate() + 1); while (![1, 3, 5].includes(d.getUTCDay()));
+  do d.setUTCDate(d.getUTCDate() + 1);
+  while (!SCHEDULE[d.getUTCDay()] || skip.includes(SCHEDULE[d.getUTCDay()]));
   return d.toISOString().slice(0, 10);
 }
-const isPostDay = date => [1, 3, 5].includes(new Date(date + 'T00:00:00Z').getUTCDay());
+const isPostDay = date => !!kindOf(date);
 
 function postedToday(date) {
   return all().filter(p => p.status === 'posting' || (p.status === 'posted' && (p.posted_at || '').startsWith(date)));
@@ -38,23 +46,47 @@ function postedToday(date) {
 function status() {
   const date = today();
   const posts = all();
+  const kind = kindOf(date);
   const todays = posts.filter(p => p.post_at === date);
-  const next = nextPostDate(date);
+  const next = nextPostDate(date, ['carousel']); // カルーセルは当日に作るので「1本先」の対象外
   const nextPost = posts.find(p => p.post_at === next);
   const done = postedToday(date);
   const todo = [];
-  if (done.some(p => p.status === 'posting')) todo.push('STOP: status "posting" の投稿がある（前回タイムアウトの可能性）。get_data で確認し、無ければオーナーに確認');
-  else if (!isPostDay(date)) todo.push('今日は投稿日ではない');
+  if (done.some(p => p.status === 'posting')) todo.push('STOP: status "posting" の投稿がある（前回タイムアウトの可能性）。get_action_history で送信記録を確認し、無ければオーナーに確認');
+  else if (!kind) todo.push('今日は投稿日ではない');
   else if (done.length) todo.push('今日はもう投稿済み。投稿しない');
-  else if (!todays.length) todo.push('今日の投稿を作る（topics.md の未使用の一番上）→ build → commit/push → check-url → 投稿');
-  else if (todays[0].status === 'ready') todo.push(`投稿する: ${todays[0].id}（check-url → execute_action）`);
-  if (!nextPost) todo.push(`次の投稿 ${next} 分を作って ready で push`);
-  if (new Date(date + 'T00:00:00Z').getUTCDay() === 1) todo.push('月曜：週次レポートを書く');
-  console.log(JSON.stringify({ today: date, post_day: isPostDay(date),
-    today_post: todays.map(p => ({ id: p.id, status: p.status })),
+  else if (!todays.length) {
+    if (kind === 'carousel') todo.push('今週のカルーセルを作る: node tools/reels.js carousel → 画像を目で確認 → commit/push → create_carousel_post');
+    else todo.push(`今日の${kind === 'trial' ? 'トライアル' : ''}リールを作る（topics.md の未使用の一番上）→ build → commit/push → check-url → 投稿`);
+  }
+  else if (todays[0].status === 'ready') todo.push(`投稿する（${specKind(todays[0])}）: ${todays[0].id}` +
+    (specKind(todays[0]) === 'trial' ? '（create_video_post に trial_params {graduation_strategy: "SS_PERFORMANCE"}）' : '') +
+    (specKind(todays[0]) === 'carousel' ? '（create_carousel_post、image_urls は jsDelivr）' : '（check-url → execute_action）'));
+  if (!nextPost) todo.push(`次の投稿 ${next}（${kindOf(next)}）分を作って ready で push`);
+  if (dow(date) === 1) todo.push('月曜：週次レポートを書く');
+  console.log(JSON.stringify({ today: date, kind, post_day: !!kind,
+    today_post: todays.map(p => ({ id: p.id, kind: specKind(p), status: p.status })),
     posted_today: done.map(p => p.id),
-    next_post_date: next, next_post: nextPost ? { id: nextPost.id, status: nextPost.status } : null,
+    next_post_date: next, next_kind: kindOf(next), next_post: nextPost ? { id: nextPost.id, status: nextPost.status } : null,
     todo }, null, 2));
+}
+
+// 今週（日曜の date から見て直前の月水金）の通常リール3本をカルーセルにまとめる
+function carousel() {
+  const date = today();
+  if (kindOf(date) !== 'carousel') die(`今日(${date})はカルーセルの日ではない`);
+  const from = new Date(date + 'T00:00:00Z'); from.setUTCDate(from.getUTCDate() - 6);
+  const f = from.toISOString().slice(0, 10);
+  const src = all().filter(p => specKind(p) === 'reel' && p.status === 'posted' && p.post_at >= f && p.post_at < date)
+    .sort((a, b) => a.post_at.localeCompare(b.post_at));
+  if (src.length < 2) die(`今週の投稿済みリールが ${src.length} 本しかない（2本以上で作る）`);
+  const id = `${date}_weekly-carousel`;
+  if (fs.existsSync(fileOf(id))) die(`${id} はもうある`);
+  const spec = { id, post_at: date, kind: 'carousel', sources: src.map(p => p.id),
+    caption: '', first_comment: '', status: 'draft' };
+  save(spec);
+  execFileSync('node', [path.join(root, 'generator/carousel.js'), fileOf(id)], { stdio: 'inherit' });
+  console.log(`OK: carousels/${id}/*.jpg を目で確認し、caption と first_comment を書いて status を ready にする`);
 }
 
 function build(id) {
@@ -97,14 +129,23 @@ function posted(id, mediaId) {
 function guard() {
   const ev = JSON.parse(fs.readFileSync(0, 'utf8') || '{}');
   const ti = ev.tool_input || {};
-  if (ti.action !== 'create_video_post') return;
+  if (!['create_video_post', 'create_carousel_post'].includes(ti.action)) return;
   let params = ti.params;
   if (typeof params === 'string') { try { params = JSON.parse(params); } catch { params = {}; } }
-  const m = String((params || {}).video_url || '').match(/videos\/([^/?#]+)\.mp4/);
-  if (!m) block('video_url から投稿 id が読めない（…/videos/<id>.mp4 の形にする）');
+  params = params || {};
+  const m = ti.action === 'create_video_post'
+    ? String(params.video_url || '').match(/videos\/([^/?#]+)\.mp4/)
+    : String((params.image_urls || [])[0] || '').match(/carousels\/([^/?#]+)\/\d+\.jpg/);
+  if (!m) block(ti.action === 'create_video_post' ? 'video_url から投稿 id が読めない（…/videos/<id>.mp4 の形にする）'
+    : 'image_urls から投稿 id が読めない（…/carousels/<id>/1.jpg の形にする）');
   const id = decodeURIComponent(m[1]);
   if (!fs.existsSync(fileOf(id))) block(`posts/${id}.json がない`);
-  const p = load(id), date = today(), url = String(params.video_url);
+  const p = load(id), date = today(), url = String(params.video_url || (params.image_urls || [])[0]);
+  const want = { create_video_post: ['reel', 'trial'], create_carousel_post: ['carousel'] }[ti.action];
+  if (!want.includes(specKind(p))) block(`${id} は ${specKind(p)}。${ti.action} では出せない`);
+  if (specKind(p) === 'trial' && !(params.trial_params && params.trial_params.graduation_strategy))
+    block(`${id} はトライアルリール。trial_params {graduation_strategy: "SS_PERFORMANCE"} を付ける`);
+  if (specKind(p) === 'reel' && params.trial_params) block(`${id} は通常リール。trial_params を付けない`);
   // 例外：raw URL が拒否された直後の jsDelivr での再試行は1回だけ通す
   if (p.status === 'posting' && p.post_at === date && (p.posting_urls || []).length === 1
       && p.posting_urls[0].includes('raw.githubusercontent.com') && url.includes('cdn.jsdelivr.net')) {
@@ -122,5 +163,5 @@ function block(msg) { console.error(`二重投稿ガード: ${msg}`); process.ex
 function die(msg, code = 1) { console.error(msg); process.exit(code); }
 
 const [cmd, a, b] = process.argv.slice(2);
-({ status, build: () => build(a), 'check-url': () => checkUrl(a), posted: () => posted(a, b), guard }[cmd]
+({ status, build: () => build(a), 'check-url': () => checkUrl(a), posted: () => posted(a, b), guard, carousel }[cmd]
   || (() => die('usage: node tools/reels.js status|build <id>|check-url <id>|posted <id> <media_id>|guard')))();

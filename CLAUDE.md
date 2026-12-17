@@ -1,7 +1,8 @@
 # deai-reels — Instagram自動運用マニュアル
 
 Instagram アカウント **@deai.kouryaku**（Windsor.ai 経由、account id `17841432859250886`）のリールを
-**月・水・金 19:00（JST）** に自動投稿するためのリポジトリ。スケジュール実行のたびにこの手順に従う。
+**月・水・金 19:00（JST）** に自動投稿するためのリポジトリ。
+さらに **木曜はトライアルリール**（フォロワー外だけに見せる新作リール）、**日曜は今週のまとめカルーセル** を出す（オーナー了承 12/17）。スケジュール実行のたびにこの手順に従う。
 
 ## アカウント方針（オーナー確定済み）
 - ジャンル：マッチングアプリ攻略。将来はマチアプ関連のアフィリエイト・案件で収益化。
@@ -49,9 +50,21 @@ Instagram アカウント **@deai.kouryaku**（Windsor.ai 経由、account id `1
    伸びた投稿の「最初の3秒の文字」「形」「音」から、**この週の3本に取り入れる工夫を1〜2個**決めて weekly ノートに書き、次の3本のフック・構成に実際に反映する。
    他アカウントの文章や構成をそのまま写さない。「〇〇テクニック」「心理学で落とす」系の駆け引き・操作ネタは取り入れない。
 
+## トライアルリール（木曜）
+- 通常リールと同じ作り方。spec に `"kind": "trial"` を付ける。テーマは topics.md の未使用から（通常リールと被らせない）。
+- 投稿は `create_video_post` に `trial_params: {"graduation_strategy": "SS_PERFORMANCE"}` を付ける（反応がよければ自動でフォロワーにも出る）。hook が付け忘れを止める。
+- ストーリーズには出さない（フォロワーに見せないのがトライアルなので）。最初のコメントは付ける。
+- 週次レビューで、トライアルの reach（フォロワー外）を通常リールとくらべる。
+
+## まとめカルーセル（日曜）
+- `node tools/reels.js carousel` で今週（月〜土）の投稿済み通常リールを 1080x1350 の JPEG にまとめる（表紙→1本1枚→保存のお願い）。
+  `carousels/<id>/*.jpg` を目で確認し、spec の caption（4〜5行＋📌保存＋ハッシュタグ4個）と first_comment を書いて status を ready に → commit/push。
+- `create_carousel_post` の `image_urls` は jsDelivr `https://cdn.jsdelivr.net/gh/takeuchihiroki114-create/deai-reels@main/carousels/<id>/<n>.jpg`（順番どおり）。
+- 成功したら posted で記録。ストーリーズは出さない（画像1枚目だけになるため）。
+
 ## 失敗したとき
 - Windsor のアカウントが inactive（パスワード変更など）・認証エラー・投稿拒否のときは、投稿をやり直し続けない。
   `notes/alerts.md` に状況を書いて push し、チャットでオーナーに「何が止まっていて、何をしてほしいか」を小学生にも分かる言葉で伝える。
 - Windsor.ai はお試し（Trial）中。終了後は無料プラン（データ元1つ・アカウント1つ）で続ける方針（オーナー了承済み）。
   プランが原因で投稿やデータ取得が止まったら、Instagram 公式 Graph API（無料）への切り替えをオーナーに提案する。勝手に有料プランへ進めない。
-- 投稿APIがタイムアウトしたときは json が `"posting"` のまま残り、再投稿は hook が止める。get_data で今日の media を確認し、出ていれば `posted` で記録。出ていなければオーナーにアプリで確認してもらい、未公開なら status を `ready` に戻して再投稿する。
+- 投稿APIがタイムアウトしたときは json が `"posting"` のまま残り、再投稿は hook が止める。get_data で今日の media を確認し、出ていれば `posted` で記録。出ていなければ Windsor の `get_action_history` で送信記録を見て、オーナーに状況を伝えて OK をもらってから status を `ready` に戻して再投稿する。

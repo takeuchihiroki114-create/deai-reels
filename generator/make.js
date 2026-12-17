@@ -26,7 +26,7 @@ function scenes(r) {
     { d: 3.0, html: head + ngPhone },
     { d: 3.2, html: head + ngPhone + `<div class="note">${r.why}</div>` },
     { d: 4.2, html: `<div class="ok">` + head + okPhone + `</div>` },
-    { d: 3.6, html: `<div class="ok">` + head + okPhone + `<div class="note">${r.point}</div><div class="cta"><span>📌 ${r.cta}</span></div></div>` },
+    { d: 3.6, html: `<div class="ok">` + head + okPhone + `<div class="note">${r.point}</div><div class="cta"><span>${r.cta.includes('送') ? '📩' : '📌'} ${r.cta}</span></div></div>` },
   ];
 }
 
