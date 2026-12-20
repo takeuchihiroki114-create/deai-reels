@@ -21,3 +21,6 @@
 - create_video_post に trial_params を付けたら拒否: "The instagram account does not meet the trial reel follower requirement to create trial reels."
 - フォロワー数（74人）が足りないため。Instagram の条件を満たすまで木曜トライアルは出せない。投稿はされていない。
 - オーナー了承で通常リールとして投稿。木曜は通常リールに変更（12/17）。
+
+## 2026-12-20 初回カルーセルは見送り
+- 12/18 のクリスマスリールが再起動続きで 12/20 0:06 にずれて投稿されたため、同じ日の2本目になるカルーセルは出さない（1日1本のルール）。初回は 12/27（日）。
