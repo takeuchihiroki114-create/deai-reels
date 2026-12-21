@@ -25,8 +25,8 @@ CLICK_ON, VOICE_AT, NAME_AT, CLICK_OFF = 0.35, 0.6, 2.55, 4.45
 # 怪談番組のナレーター風：一文を通して読ませ（区切って読ませると次の言葉が食い気味になる）、
 # 読点の切れ目にあとから無音を足して間を作る。ゆっくり・抑揚ひかえめ・声を下げ、近くで話すような低音。
 # 響き（エコー）は付けない（オーナー指示）
-VOICE_STYLE = 118          # VOICEVOX 夜語トバリ（オーナー決定で本編の語りとそろえた。前は AivisSpeech 阿井田 茂 Heavy 1310138979）
-VOICE_ENGINE = "voicevox"  # voicevox / aivis（--engine で変えられる）
+VOICE_STYLE = 1310138977   # AivisSpeech 阿井田 茂 Calm（2026-12-21 本編の語りとそろえた。前は VOICEVOX 夜語トバリ 118）
+VOICE_ENGINE = "aivis"     # voicevox / aivis（--engine で変えられる）
 VOICE_SPEED = 0.8
 VOICE_INTON = 1.0
 VOICE_PITCH_SCALE = -0.03  # エンジン側で少しだけ低く（本編の語りと同じ）

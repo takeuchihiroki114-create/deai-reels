@@ -29,7 +29,8 @@ AIVIS = os.environ.get("AIVIS_URL", "http://127.0.0.1:10101")   # AivisSpeech �
 # 話者（台本での名前 → スタイルID、クレジット表記、エンジン）
 # 標準（オーナー決定）：語り＝AivisSpeech 阿井田 茂（Calm）、ほかの人物＝TANAKA など。VOICEVOX の声も残してある
 SPEAKERS = {
-    "語り": (118, "VOICEVOX:夜語トバリ", "voicevox"),   # オーナー決定（聞き比べの2番）。前は AivisSpeech 阿井田 茂 Calm 1310138977
+    "語り": (1310138977, "AivisSpeech:阿井田 茂", "aivis"),   # オーナー決定（2026-12 人気チャンネル風の聞き比べの1番）。前は VOICEVOX 夜語トバリ 118
+    "トバリ": (118, "VOICEVOX:夜語トバリ", "voicevox"),
     "阿井田": (1310138977, "AivisSpeech:阿井田 茂", "aivis"),
     "管理人": (1628969216, "AivisSpeech:TANAKA", "aivis"),
     "TANAKA": (1628969216, "AivisSpeech:TANAKA", "aivis"),
@@ -101,6 +102,21 @@ SPEAKERS = {
     "警察": (84, "VOICEVOX:青山龍星", "voicevox"),
     "カワリ様": (88, "VOICEVOX:後鬼", "voicevox"),                         # 低く・すぐそばから
     "カワリ様電話": (88, "VOICEVOX:後鬼", "voicevox"),
+    # 『継ぎ当て』
+    "館長": (258599616, "AivisSpeech:MarkN", "aivis"),
+    "杉浦": (497929760, "AivisSpeech:morioki", "aivis"),
+    "沼田": (391794336, "AivisSpeech:ろてじん（長老ボイス）", "aivis"),
+    "介護士": (1431611904, "AivisSpeech:まい", "aivis"),
+    "大川": (417974880, "AivisSpeech:kokuren", "aivis"),
+    "大川怯": (417974882, "AivisSpeech:kokuren", "aivis"),                  # Fear
+    "作業員": (1937616896, "AivisSpeech:にせ", "aivis"),
+    "沼田の娘": (1717361472, "AivisSpeech:みちのくあいり", "aivis"),
+    "沼田の娘電話": (1717361472, "AivisSpeech:みちのくあいり", "aivis"),
+    "老人": (1805828384, "AivisSpeech:ろてじん", "aivis"),
+    "住職": (2029042368, "AivisSpeech:澤原 玄二郎", "aivis"),
+    "刑事": (1628969216, "AivisSpeech:TANAKA", "aivis"),
+    "堰の声": (88, "VOICEVOX:後鬼", "voicevox"),                           # 石の奥から
+    "戸の外": (88, "VOICEVOX:後鬼", "voicevox"),                           # 戸ごし・膝の高さから
 }
 # 話し方の基本。HUMANIZE=True で、文ごと・音ごとに小さなゆらぎを入れて人が読んでいるように近づける
 VOICE = dict(speedScale=0.85, intonationScale=1.15, pitchScale=0.0, volumeScale=1.0,
@@ -108,9 +124,11 @@ VOICE = dict(speedScale=0.85, intonationScale=1.15, pitchScale=0.0, volumeScale=
 NARRATOR = "語り"     # 語り手。それ以外の話者は字幕の色を変える
 SPEAKER_VOICE = {"剣崎": dict(intonationScale=1.05),
                  # 夜語トバリ：低め・ゆっくり（聞き比べで決めた設定）
-                 "語り": dict(speedScale=0.78, pitchScale=-0.03, intonationScale=1.1)}   # 0.85 → 0.78（オーナー：全体的に遅めに）
+                 "トバリ": dict(speedScale=0.78, pitchScale=-0.03, intonationScale=1.1),
+                 # 阿井田 茂 Calm：人気の怪談朗読（1分約300字・間は長め・淡々）に合わせた読み方（tools/voicestyle.py で決めた）
+                 "語り": dict(speedScale=0.766, intonationScale=1.2, tempoDynamicsScale=1.2, pauseLengthScale=1.7)}
 # 音ごとのゆらぎを入れない声（そのままの読みが自然なもの）
-PLAIN = {"語り"}
+PLAIN = {"トバリ"}
 HUMANIZE = True
 # AivisSpeech の声の基本（intonationScale は「感情の強さ」、tempoDynamicsScale は話す速さの緩急）
 AIVIS_VOICE = dict(speedScale=0.80, intonationScale=1.3, tempoDynamicsScale=1.3, postPhonemeLength=0.6)
@@ -131,7 +149,8 @@ MODS = {
 PITCH_SHIFT = {"青山": 0.94, "剣崎": 0.92, "声": 0.88, "父親": 0.95, "戸の声": 0.94, "区長": 0.97,
                "祖母": 0.93, "山の声": 0.8, "叔母": 0.96, "叔母電話": 0.96, "叔父": 0.95, "運転手": 0.95,
                "大女将": 0.92, "主人": 0.95, "棟梁": 0.95, "わらし": 1.04,
-               "村上": 0.95, "村上電話": 0.95, "大野": 0.95, "カワリ様": 0.74, "カワリ様電話": 0.74}
+               "村上": 0.95, "村上電話": 0.95, "大野": 0.95, "カワリ様": 0.74, "カワリ様電話": 0.74,
+               "堰の声": 0.72, "戸の外": 0.74, "大川": 0.97, "大川怯": 0.97}
 # 人物ごとの音の加工（遠くの林から・戸ごし・電話ごし）
 SPEAKER_FX = {
     "声": "lowpass=f=2300,aecho=0.8:0.7:110|240|400:0.35|0.25|0.15",
@@ -149,6 +168,10 @@ SPEAKER_FX = {
     "タクミ電話": "highpass=f=380,lowpass=f=3200,acompressor=threshold=-20dB:ratio=4",
     "和代電話": "highpass=f=380,lowpass=f=3200,acompressor=threshold=-20dB:ratio=4",
     "神主電話": "highpass=f=380,lowpass=f=3200,acompressor=threshold=-20dB:ratio=4",
+    "沼田の娘電話": "highpass=f=380,lowpass=f=3200,acompressor=threshold=-20dB:ratio=4",
+    "大川怯": "highpass=f=380,lowpass=f=3200,acompressor=threshold=-20dB:ratio=4",
+    "堰の声": "lowpass=f=1400,aecho=0.8:0.8:90|210|380:0.45|0.3|0.18",
+    "戸の外": "highpass=f=120,lowpass=f=1300,aecho=0.8:0.5:30|70:0.3|0.18",
 }
 # マイクで録ったような質感：低音を少し足す→機械っぽい高音を少し抑える→歯擦音を抑える→音量の波をならす
 VOICE_CHAIN = ("highpass=f=70,equalizer=f=140:t=q:w=1:g=3,equalizer=f=3200:t=q:w=1.2:g=-2.5,"
