@@ -14,6 +14,8 @@ import sys
 import urllib.parse
 import urllib.request
 import wave
+sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parent))
+import score  # noqa: E402
 from pathlib import Path
 
 import numpy as np
@@ -182,6 +184,7 @@ BREATH_DB = -26       # 息の大きさ（声の平均に対して）
 ROOM_TONE_DB = -62    # 無音部分にうっすら残す部屋の空気の音（0なら無し）
 BGM_DB = -22         # BGM はナレーションより 22dB 小さく（オーナー：声とかぶらないように。前は -18）
 BGM_DUCK_DB = -9     # 声が出ている間は、BGM をさらに 9dB 下げる（話し終わると戻る）
+AMB_DB = -28        # 環境音はナレーションより 28dB 小さく
 BGM_EQ = "equalizer=f=1800:t=o:w=2:g=-6"   # 声と重なる音域（中高音）を BGM から削る
 LINE_GAP = 0.35      # 文と文のあいだに足す間（秒）。ゆっくり語るため
 LOUDNESS = -16       # 仕上げの音量（LUFS）。YouTube の基準 -14 より少し控えめ
@@ -377,7 +380,7 @@ def plan_groups(events):
                 cur.append(i)
             else:
                 close()
-        elif ev[0] not in ("image", "title"):
+        elif ev[0] not in ("image", "title", "tension", "amb"):
             close()
     close()
     return groups
@@ -415,6 +418,10 @@ def parse(script):
             events.append(("image", m[1]))
         elif m := re.match(r"^\[BGM:\s*(on|off)\]$", line):
             events.append(("bgm", m[1]))
+        elif m := re.match(r"^\[怖さ:\s*([0-3])\]$", line):      # 重なるBGMの段階（tools/score.py）
+            events.append(("tension", int(m[1])))
+        elif m := re.match(r"^\[環境:\s*(.+?)\]$", line):         # その場所の環境音（freesound CC0）
+            events.append(("amb", m[1]))
         elif m := re.match(r"^\[タイトル:\s*(.+?)\]$", line):
             events.append(("title", m[1]))
         elif m := re.match(r"^\[題字:\s*(.+?)\]$", line):   # 暗転の上に、中央に大きく出す作品名（オープニング用）
@@ -501,6 +508,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("script")
     ap.add_argument("--bgm", default="bgm/gen_eerie.wav")
+    ap.add_argument("--old-bgm", action="store_true", help="前の BGM（1曲を流し続ける）で作る")
     ap.add_argument("--audio-only", action="store_true", help="音だけ作って確認する（output/<作品名>/audio_preview.mp3）")
     ap.add_argument("--opening", default="output/_opening/opening.mp4",
                     help="冒頭に付けるチャンネル共通オープニング（tools/opening.py で作る。無ければ付けない）")
@@ -535,6 +543,7 @@ def main():
     t = 0.0
     voice_clips, se_clips, bgm_marks, segments, titles, cues, chapters, bigtitles = [], [], [], [], [], [], [], []
     used_speakers = set()
+    tension_marks, amb_marks = [], []
     events = parse(script)
     pre, n_group, n_fallback = {}, 0, 0
     for first, idx in plan_groups(events).items():
@@ -565,6 +574,10 @@ def main():
             segments.append((t, ROOT / ev[1]))
         elif kind == "bgm":
             bgm_marks.append((t, ev[1]))
+        elif kind == "tension":
+            tension_marks.append((t, ev[1]))
+        elif kind == "amb":
+            amb_marks.append((t, None if ev[1] == "off" else ev[1]))
         elif kind == "title":
             titles.append((t, ev[1]))
         elif kind == "bigtitle":
@@ -623,8 +636,21 @@ def main():
     run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(ROOT / args.bgm), "-af", BGM_EQ,
          "-ar", str(SR), "-ac", "1", str(bgm_eq := work / "bgm_eq.wav")])
     bgm_src = load_audio(bgm_eq)
-    reps = int(np.ceil(n / len(bgm_src)))
-    bgm = np.tile(bgm_src, reps)[:n]
+    if args.old_bgm:
+        reps = int(np.ceil(n / len(bgm_src)))
+        bgm = np.tile(bgm_src, reps)[:n]
+    else:      # 怖さに合わせて重なっていく BGM（tools/score.py）
+        offs = [st for st, state in bgm_marks if state == "off"]
+        bgm = score.build_score(n, tension_marks, offs, bgm_src)
+        k = 0.7 / (np.max(np.abs(bgm)) + 1e-9)
+        raw_rms = np.sqrt(np.mean(bgm ** 2)) * k
+        write_wav(work / "bgm_layers_raw.wav", bgm * k)
+        run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(work / "bgm_layers_raw.wav"), "-af", BGM_EQ,
+             "-ar", str(SR), "-ac", "1", str(work / "bgm_layers.wav")])
+        bgm = load_audio(work / "bgm_layers.wav")[:n]
+        bgm = np.pad(bgm, (0, n - len(bgm)))
+        # 音量の基準は「怖さ1」の重なり（ここが -22dB）。怖さ2・3はそこから大きくなる
+        bgm_ref = k * score.ref_rms() * np.sqrt(np.mean(bgm ** 2)) / (raw_rms + 1e-9)
     gain = np.zeros(n, np.float32)
     level, last = 0.0, 0
     for st, state in sorted(bgm_marks) + [(total + 1, "end")]:
@@ -643,7 +669,7 @@ def main():
         level = target
     speech = np.abs(voice) > 0.01
     voice_rms = np.sqrt(np.mean(voice[speech] ** 2)) if speech.any() else 0.1
-    bgm_rms = np.sqrt(np.mean(bgm ** 2)) + 1e-9
+    bgm_rms = (np.sqrt(np.mean(bgm ** 2)) if args.old_bgm else bgm_ref) + 1e-9
     bgm_gain = voice_rms / bgm_rms * 10 ** (BGM_DB / 20)
     # 声が出ている間は BGM を下げる（すぐ下げて、ゆっくり戻す）
     win = int(0.05 * SR)
@@ -658,6 +684,10 @@ def main():
         cur += (target - cur) * (1 - (1 - a) ** 256)
         sm[k:k + 256] = cur
     mix = voice + se + bgm * gain * bgm_gain * sm
+    if amb_marks:   # 環境音は BGM が消えても残す（無音の瞬間にも、その場所の空気だけ聞こえる）
+        amb = score.build_ambience(n, [(a, ROOT / p if p else None) for a, p in amb_marks], load_audio)
+        amb_gain = voice_rms / (np.sqrt(np.mean(amb[amb != 0] ** 2)) + 1e-9) * 10 ** (AMB_DB / 20)
+        mix += amb * amb_gain * (0.5 + 0.5 * sm)
     mix = mix / (np.max(np.abs(mix)) + 1e-9) * 0.89
     mix_wav = work / "mix.wav"
     write_wav(mix_raw := work / "mix_raw.wav", mix[: int(SR * total)])
