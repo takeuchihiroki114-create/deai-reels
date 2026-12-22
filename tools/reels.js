@@ -52,7 +52,7 @@ function status() {
   const nextPost = posts.find(p => p.post_at === next);
   const done = postedToday(date);
   const todo = [];
-  if (done.some(p => p.status === 'posting')) todo.push('STOP: status "posting" の投稿がある（前回タイムアウトの可能性）。get_action_history で送信記録を確認し、無ければオーナーに確認');
+  if (done.some(p => p.status === 'posting')) todo.push('STOP: status "posting" の投稿がある（前回タイムアウトの可能性）。get_action_history で送信記録を確認。無ければ1回だけ自動で ready に戻して再投稿（CLAUDE.md「失敗したとき」）、あればオーナーに確認');
   else if (!kind) todo.push('今日は投稿日ではない');
   else if (done.length) todo.push('今日はもう投稿済み。投稿しない');
   else if (!todays.length) {
