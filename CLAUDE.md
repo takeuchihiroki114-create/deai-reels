@@ -74,3 +74,19 @@ Instagram アカウント **@deai.kouryaku**（Windsor.ai 経由、account id `1
   - **送信記録に今日のその投稿が無い**（Windsor に届いていない）ときは、オーナーに聞かずに **1回だけ** status を `ready` に戻して再投稿してよい（オーナー了承 12/21）。戻したら commit/push してから送る。
   - 送信記録に**ある**（成功・失敗・不明を問わず）ときや、自動の再投稿も止まったときは、送り直さない。オーナーに状況を伝えて OK をもらってから再投稿する。
   - 自動で戻したことは `notes/alerts.md` に1行書く（同じ投稿で2回目の自動再投稿はしない）。
+
+## 2つ目：転職アカウント @abc7.114（オーナー了承 12/23）
+- ジャンル：20〜30代のはじめての転職（面接・書類・退職の伝え方）。将来は転職エージェント案件。
+- 形式：deai と同じ NG→OK リール。spec は `tenshoku/posts/tNNN_<slug>.json`（`"account": "abc7.114"`, `"skin": "blue"`）。
+  作り方：`node generator/make.js tenshoku/posts/<id>.json` → `tenshoku/build/<id>/s*.png` を目で確認 → commit/push。
+- テーマは `tenshoku/notes/topics.md` の未使用の上から。書かない：「年収が必ず上がる」などの断定・根拠のない数字・特定企業の悪口。
+- 頻度：月水木金 19:00。日曜まとめは後で検討（今はリールだけ）。
+- 投稿は **vidIQ**（無料。Instagram への投稿は0クレジット）。account の platformAccountId は `40860934816884366`。
+  1. `vidiq_video_upload` に jsDelivr URL `https://cdn.jsdelivr.net/gh/takeuchihiroki114-create/deai-reels@main/tenshoku/videos/<id>.mp4`
+  2. `vidiq_social_post_draft_create`（text=caption、publishAt=その日の 19:00+09:00）
+  3. `vidiq_social_post_publish` で**予約**（オーナーが「毎回この形で自動で予約してよい」と了承済み 12/23）
+  4. spec に `vidiq_post_id` を書き、status を `scheduled` にして push。
+- **二重予約の防止**：予約の前に spec の status と `vidiq_social_post_list`（abc7.114 の scheduled/completed）を見て、同じ日・同じ id が無いことを確かめる。
+- 予約なので、19時ちょうどに動かなくてよい。実行のたびに「次の2回分が予約済みか」を見て、足りなければ作って予約する。
+- vidIQ 無料プランは Instagram 1アカウントまで（abc7.114 が使用中）。deai は Windsor のまま。
+- vidIQ では最初のコメント・ストーリーズは付けない（今の vidIQ の機能に無いため）。
