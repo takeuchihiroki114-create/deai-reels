@@ -6,7 +6,7 @@
 - 書かない：「年収が必ず上がる」等の断定、根拠のない数字、特定企業の悪口
 - 将来の収益化：転職エージェント案件
 - 頻度：月水木金 19時リール＋日曜まとめ（deai と同じ）
-- 投稿：Instagram 公式 Graph API（無料）。Meta 開発者登録中（12/23 FB の新しい端末制限で一時停止→スマホで再挑戦中）
+- 投稿：vidIQ の social post（無料・Instagram は0クレジット）。account abc7.114 = platformAccountId 40860934816884366。vidIQ 無料プランは Instagram 1アカウントまで（deai は Windsor のまま）
 
 ## 未使用（上から順に使う）
 - 退職理由で前の会社の悪口を言う
