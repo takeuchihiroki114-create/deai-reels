@@ -1,4 +1,6 @@
-// Usage: node generator/make.js posts/<id>.json
+// Usage: node generator/make.js posts/<id>.json  (or <account>/posts/<id>.json)
+// Outputs go next to the posts/ folder: <base>/build/<id>/ and <base>/videos/<id>.mp4.
+// spec "account" sets the handle shown (default deai.kouryaku); spec "skin" adds a body class (e.g. "blue").
 // Renders the 5 scenes of an NG→OK chat reel and encodes videos/<id>.mp4 (1080x1920, ~16s, silent AAC track).
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -9,6 +11,8 @@ const root = path.join(__dirname, '..');
 const specPath = process.argv[2];
 if (!specPath) { console.error('usage: node generator/make.js posts/<id>.json'); process.exit(1); }
 const r = JSON.parse(fs.readFileSync(specPath, 'utf8'));
+const base = path.dirname(path.dirname(path.resolve(specPath)));
+const handle = r.account || 'deai.kouryaku';
 const css = fs.readFileSync(path.join(__dirname, 'style.css'), 'utf8');
 
 function bubbles(list) {
@@ -18,7 +22,7 @@ function bubbles(list) {
 }
 
 function scenes(r) {
-  const head = `<div class="bg"></div><div class="acc">@deai.kouryaku</div><div class="title"><span>${r.title}</span></div>`;
+  const head = `<div class="bg"></div><div class="acc">@${handle}</div><div class="title"><span>${r.title}</span></div>`;
   const ngPhone = `<div class="phone">${bubbles(r.context)}${bubbles(r.ng)}</div><div class="mark ngm">✕</div><div class="lab ngl">NG</div>`;
   const okPhone = `<div class="phone">${bubbles(r.context)}${bubbles(r.ok)}</div><div class="mark okm">◯</div><div class="lab okl">OK</div>`;
   return [
@@ -31,14 +35,14 @@ function scenes(r) {
 }
 
 (async () => {
-  const build = path.join(root, 'build', r.id);
+  const build = path.join(base, 'build', r.id);
   fs.mkdirSync(build, { recursive: true });
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1080, height: 1920 } });
   const sc = scenes(r);
   let list = '';
   for (let i = 0; i < sc.length; i++) {
-    await page.setContent(`<html><head><meta charset="utf-8"><style>${css}</style></head><body>${sc[i].html}</body></html>`, { waitUntil: 'networkidle' });
+    await page.setContent(`<html><head><meta charset="utf-8"><style>${css}</style></head><body class="${r.skin || ''}">${sc[i].html}</body></html>`, { waitUntil: 'networkidle' });
     await page.evaluate(() => document.fonts.ready);
     // Fail loudly if any chat bubble or text overflows the frame.
     const overflow = await page.evaluate(() => [...document.querySelectorAll('.b,.note,.hook div,.title span')]
@@ -53,7 +57,8 @@ function scenes(r) {
   await browser.close();
 
   // BGM: spec "bgm" names a file in music/ (e.g. "lofi.mp3"). Faded in/out, kept quiet. Falls back to silence.
-  const out = path.join(root, 'videos', `${r.id}.mp4`);
+  fs.mkdirSync(path.join(base, 'videos'), { recursive: true });
+  const out = path.join(base, 'videos', `${r.id}.mp4`);
   const total = sc.reduce((a, s) => a + s.d, 0);
   const bgm = r.bgm && path.join(root, 'music', r.bgm);
   const audioIn = bgm && fs.existsSync(bgm)

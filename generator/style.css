@@ -23,3 +23,6 @@ body{width:1080px;height:1920px;background:#101418;color:#fff;font-family:'Noto 
 .cta{position:absolute;top:1340px;left:0;right:0;text-align:center;font-size:46px;font-weight:900}
 .cta span{border:4px solid #fff;padding:14px 34px;border-radius:60px}
 .acc{position:absolute;top:140px;left:0;right:0;text-align:center;font-size:34px;color:#9aa6b2;font-weight:700}
+/* skin "blue"（転職アカウント用） */
+.blue .hook em{color:#4dabf7}
+.blue .title span{background:#2f6bff}
