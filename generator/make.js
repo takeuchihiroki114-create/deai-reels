@@ -1,5 +1,6 @@
 // Usage: node generator/make.js posts/<id>.json  (or <account>/posts/<id>.json)
 // Outputs go next to the posts/ folder: <base>/build/<id>/ and <base>/videos/<id>.mp4.
+// spec "kw" = search keyword shown small above the hook (Instagram reads on-screen text).
 // spec "account" sets the handle shown (default deai.kouryaku); spec "skin" adds a body class (e.g. "blue").
 // Renders the 5 scenes of an NG→OK chat reel and encodes videos/<id>.mp4 (1080x1920, ~16s, silent AAC track).
 const { chromium } = require('playwright');
@@ -26,7 +27,7 @@ function scenes(r) {
   const ngPhone = `<div class="phone">${bubbles(r.context)}${bubbles(r.ng)}</div><div class="mark ngm">✕</div><div class="lab ngl">NG</div>`;
   const okPhone = `<div class="phone">${bubbles(r.context)}${bubbles(r.ok)}</div><div class="mark okm">◯</div><div class="lab okl">OK</div>`;
   return [
-    { d: 2.2, html: `<div class="bg"></div><div class="hook">${r.hook.map(h => `<div>${h}</div>`).join('')}</div>` },
+    { d: 2.2, html: `<div class="bg"></div>${r.kw ? `<div class="kw">${r.kw}</div>` : ''}<div class="hook">${r.hook.map(h => `<div>${h}</div>`).join('')}</div>` },
     { d: 3.0, html: head + ngPhone },
     { d: 3.2, html: head + ngPhone + `<div class="note">${r.why}</div>` },
     { d: 4.2, html: `<div class="ok">` + head + okPhone + `</div>` },

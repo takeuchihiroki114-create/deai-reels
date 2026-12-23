@@ -26,3 +26,5 @@ body{width:1080px;height:1920px;background:#101418;color:#fff;font-family:'Noto 
 /* skin "blue"（転職アカウント用） */
 .blue .hook em{color:#4dabf7}
 .blue .title span{background:#2f6bff}
+/* 検索キーワードのラベル（spec "kw"） */
+.kw{position:absolute;top:600px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:50px;font-weight:900;color:#101418;background:#fff;padding:8px 36px;border-radius:50px}
