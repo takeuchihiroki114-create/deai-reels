@@ -1,12 +1,12 @@
-# 転職アカウント（@abc7.114）テーマ一覧
+# 転職アカウント（@tenshoku.kouryaku123）テーマ一覧
 
 ## 方針（オーナー了承 12/23「両方OK」）
 - ターゲット：20〜30代で初めて転職を考える人
-- 形式：deai と同じ NG→OK トーク画面（skin "blue"、account "abc7.114"）。左の白い吹き出し＝面接官・上司・エージェント
+- 形式：deai と同じ NG→OK トーク画面（skin "blue"、account "tenshoku.kouryaku123"）。左の白い吹き出し＝面接官・上司・エージェント
 - 書かない：「年収が必ず上がる」等の断定、根拠のない数字、特定企業の悪口
 - 将来の収益化：転職エージェント案件
 - 頻度：月水木金 19時リール＋日曜まとめ（deai と同じ）
-- 投稿：vidIQ の social post（無料・Instagram は0クレジット）。account abc7.114 = platformAccountId 40860934816884366。vidIQ 無料プランは Instagram 1アカウントまで（deai は Windsor のまま）
+- 投稿：vidIQ の social post（無料・Instagram は0クレジット）。account tenshoku.kouryaku123 = platformAccountId 40860934816884366。vidIQ 無料プランは Instagram 1アカウントまで（deai は Windsor のまま）
 
 ## 未使用（上から順に使う）
 - 自己PRが「コミュニケーション能力があります」だけ
