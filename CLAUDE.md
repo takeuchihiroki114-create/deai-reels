@@ -81,6 +81,7 @@ Instagram アカウント **@deai.kouryaku**（Windsor.ai 経由、account id `1
   作り方：`node generator/make.js tenshoku/posts/<id>.json` → `tenshoku/build/<id>/s*.png` を目で確認 → commit/push。
 - テーマは `tenshoku/notes/topics.md` の未使用の上から。書かない：「年収が必ず上がる」などの断定・根拠のない数字・特定企業の悪口。
 - 頻度：月水木金 19:00。日曜まとめは後で検討（今はリールだけ）。
+- 動画を作り直したときは jsDelivr のキャッシュをさけるため URL の `@main` を `@<commit sha>` にする。
 - 投稿は **vidIQ**（無料。Instagram への投稿は0クレジット）。account の platformAccountId は `40860934816884366`。
   1. `vidiq_video_upload` に jsDelivr URL `https://cdn.jsdelivr.net/gh/takeuchihiroki114-create/deai-reels@main/tenshoku/videos/<id>.mp4`
   2. `vidiq_social_post_draft_create`（text=caption、publishAt=その日の 19:00+09:00）
