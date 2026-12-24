@@ -1,0 +1,12 @@
+{
+  "name": "ferry-test",
+  "aspect": "16:9",
+  "seed": 7,
+  "look": "Cinematic live-action film still in motion, 35mm lens, shallow depth of field, natural skin texture, hard winter sunlight, deep shadows, teal and amber color grade, fine film grain.",
+  "character": "A Japanese woman in her late twenties with long dark wavy hair, wearing a beige trench coat and a thick rust-and-cream plaid scarf.",
+  "shots": [
+    {"seconds": 5, "prompt": "She sits by the window inside an old ferry. Striped sunlight through blinds slides across her face as the ship sways, wind moves her hair. The camera slowly pushes in from a medium shot to a close-up of her eyes, and she turns her gaze toward the camera."},
+    {"seconds": 5, "prompt": "She leans on the railing of a ferry deck, seen from the side, looking out at the sparkling blue sea. Another ferry passes in the distance, seagulls fly, her hair and scarf blow in the strong wind. The camera slowly pulls back."},
+    {"seconds": 5, "prompt": "Seen from behind, she walks up a steep red metal staircase on a ferry toward a bright open sky. Her coat and hair blow in the wind. Low angle handheld camera follows her upward."}
+  ]
+}
