@@ -119,6 +119,24 @@ SPEAKERS = {
     "刑事": (1628969216, "AivisSpeech:TANAKA", "aivis"),
     "堰の声": (88, "VOICEVOX:後鬼", "voicevox"),                           # 石の奥から
     "戸の外": (88, "VOICEVOX:後鬼", "voicevox"),                           # 戸ごし・膝の高さから
+    # 『とある土地の五話』
+    "漁師の息子": (417974880, "AivisSpeech:kokuren", "aivis"),
+    "漁師のじいさん": (391794336, "AivisSpeech:ろてじん（長老ボイス）", "aivis"),
+    "船の声": (88, "VOICEVOX:後鬼", "voicevox"),                           # 霧の中・海の上から何人も
+    "佐藤": (1937616896, "AivisSpeech:にせ", "aivis"),
+    "近所のおばあさん": (497929760, "AivisSpeech:morioki", "aivis"),
+    "住職電話": (2029042368, "AivisSpeech:澤原 玄二郎", "aivis"),
+    "妹": (1431611904, "AivisSpeech:まい", "aivis"),
+    "客の女": (497929760, "AivisSpeech:morioki", "aivis"),
+    "喪主": (258599616, "AivisSpeech:MarkN", "aivis"),
+    # 『数え様』
+    "じいちゃん": (391794336, "AivisSpeech:ろてじん（長老ボイス）", "aivis"),
+    "ばあちゃん": (497929760, "AivisSpeech:morioki", "aivis"),
+    "健太": (1937616896, "AivisSpeech:にせ", "aivis"),
+    "叔父さん": (417974880, "AivisSpeech:kokuren", "aivis"),
+    "母さん": (1431611904, "AivisSpeech:まい", "aivis"),
+    "母さん電話": (1431611904, "AivisSpeech:まい", "aivis"),
+    "数え様": (88, "VOICEVOX:後鬼", "voicevox"),                           # 格子ごし・低く
 }
 # 話し方の基本。HUMANIZE=True で、文ごと・音ごとに小さなゆらぎを入れて人が読んでいるように近づける
 VOICE = dict(speedScale=0.85, intonationScale=1.15, pitchScale=0.0, volumeScale=1.0,
@@ -152,9 +170,14 @@ PITCH_SHIFT = {"青山": 0.94, "剣崎": 0.92, "声": 0.88, "父親": 0.95, "戸
                "祖母": 0.93, "山の声": 0.8, "叔母": 0.96, "叔母電話": 0.96, "叔父": 0.95, "運転手": 0.95,
                "大女将": 0.92, "主人": 0.95, "棟梁": 0.95, "わらし": 1.04,
                "村上": 0.95, "村上電話": 0.95, "大野": 0.95, "カワリ様": 0.74, "カワリ様電話": 0.74,
-               "堰の声": 0.72, "戸の外": 0.74, "大川": 0.97, "大川怯": 0.97}
+               "堰の声": 0.72, "戸の外": 0.74, "大川": 0.97, "大川怯": 0.97,
+               "船の声": 0.74, "近所のおばあさん": 0.93, "数え様": 0.72, "ばあちゃん": 0.94, "じいちゃん": 0.96}
 # 人物ごとの音の加工（遠くの林から・戸ごし・電話ごし）
 SPEAKER_FX = {
+    "船の声": "lowpass=f=1800,aecho=0.8:0.8:120|260|430:0.45|0.3|0.2",
+    "数え様": "lowpass=f=2000,aecho=0.8:0.55:50|120:0.35|0.2",
+    "住職電話": "highpass=f=380,lowpass=f=3200,acompressor=threshold=-20dB:ratio=4",
+    "母さん電話": "highpass=f=380,lowpass=f=3200,acompressor=threshold=-20dB:ratio=4",
     "声": "lowpass=f=2300,aecho=0.8:0.7:110|240|400:0.35|0.25|0.15",
     "戸の声": "highpass=f=160,lowpass=f=1500,aecho=0.8:0.5:35|80:0.3|0.18",
     "役場": "highpass=f=380,lowpass=f=3200,acompressor=threshold=-20dB:ratio=4",
@@ -428,6 +451,9 @@ def parse(script):
             events.append(("bigtitle", m[1]))
         elif m := re.match(r"^\[章:\s*(.+?)\]$", line):     # 話の区切り：題を出し、チャプターに記録
             events.append(("chapter", m[1]))
+        elif line.startswith(("[", "{")) or re.search(r"\S>\s", line):
+            # 書き方の誤りで黙って抜け落ちないように止める（例：`{ゆっくり}名前>` は誤り。正しくは `名前{ゆっくり}>`）
+            sys.exit(f"台本の読めない行: {line}")
     return events
 
 
