@@ -1,0 +1,11 @@
+{
+  "name": "aurora-walk",
+  "aspect": "9:16",
+  "seed": 21,
+  "look": "Cinematic live-action film shot at night, 35mm lens, deep blue shadows, vivid green and violet aurora borealis glowing across a starry sky, soft green light reflected on the snow, fine film grain, realistic.",
+  "character": "A lone traveler wearing a long dark navy parka with a fur-trimmed hood, a rust-colored knit scarf and a small backpack.",
+  "shots": [
+    {"seconds": 5, "prompt": "Wide shot from behind, the traveler walks slowly away through fresh snow on a vast snowy plain, looking up at the aurora waving across the whole sky. Footprints trail behind. The camera slowly follows from behind."},
+    {"seconds": 5, "prompt": "Medium shot from the side, the traveler walks slowly while gazing up at the sky, breath turning to white mist in the cold, green aurora light moving softly over the face and hood. Snowy mountains far behind. The camera tracks sideways at walking pace."}
+  ]
+}
