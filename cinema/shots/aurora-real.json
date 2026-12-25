@@ -1,0 +1,11 @@
+{
+  "name": "aurora-real",
+  "aspect": "9:16",
+  "seed": 33,
+  "look": "Natural real-time night footage, locked-off tripod camera, dark blue-black sky, muted natural colour. Extremely fine pinpoint stars of uneven brightness, a few brighter and a great many faint, with a soft faint Milky Way haze. A tall translucent pale green aurora curtain with fine vertical rays, stars showing through it.",
+  "character": "One tiny traveler seen from far behind, wearing a dark navy parka, a rust-colored scarf and a small grey backpack.",
+  "shots": [
+    {"seconds": 5, "prompt": "Extreme wide shot, very low horizon with a line of small snow-dusted spruce trees, the sky fills the upper three quarters. The traveler walks steadily away across the open snow, leaving footprints. The aurora keeps its shape and drifts very slowly and gently, its rays softly brightening and dimming. The stars stay perfectly still."},
+    {"seconds": 5, "prompt": "Extreme wide shot from farther away, the traveler even smaller near the line of small distant spruce trees, walking on through the snow. The calm aurora curtain hangs high above, barely moving, pale green light resting on the snow. The stars stay perfectly still."}
+  ]
+}
