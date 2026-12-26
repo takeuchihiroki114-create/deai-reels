@@ -1,0 +1,6 @@
+f2 1 hourly path 0.001 of 25 {'n': 22.0, 'days': 5.0, 'win': 68.2, 'be_win': 32.3, 'avg_bp': 330.7, 'day_bp': 350.1, 'pf': 4.49, 't_day': 1.52, 'pos_months': 100.0, 'worst_day': -4.0}
+f2 1 hourly path 0.002 of 25 {'n': 22.0, 'days': 5.0, 'win': 68.2, 'be_win': 33.4, 'avg_bp': 320.7, 'day_bp': 340.1, 'pf': 4.27, 't_day': 1.47, 'pos_months': 100.0, 'worst_day': -4.1}
+g2 1 hourly path 0.001 of 22 {'n': 21.0, 'days': 5.0, 'win': 61.9, 'be_win': 39.5, 'avg_bp': 199.1, 'day_bp': 241.9, 'pf': 2.48, 't_day': 1.41, 'pos_months': 100.0, 'worst_day': -3.5}
+g2 1 hourly path 0.002 of 22 {'n': 21.0, 'days': 5.0, 'win': 61.9, 'be_win': 40.7, 'avg_bp': 189.1, 'day_bp': 231.9, 'pf': 2.37, 't_day': 1.35, 'pos_months': 100.0, 'worst_day': -3.6}
+g2 2 hourly path 0.001 of 22 {'n': 19.0, 'days': 5.0, 'win': 68.4, 'be_win': 26.2, 'avg_bp': 327.6, 'day_bp': 328.0, 'pf': 6.11, 't_day': 1.89, 'pos_months': 100.0, 'worst_day': -2.6}
+g2 2 hourly path 0.002 of 22 {'n': 19.0, 'days': 5.0, 'win': 68.4, 'be_win': 27.5, 'avg_bp': 317.6, 'day_bp': 318.0, 'pf': 5.72, 't_day': 1.83, 'pos_months': 100.0, 'worst_day': -2.7}

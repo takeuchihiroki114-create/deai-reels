@@ -1,0 +1,8 @@
+f2:1 own exit                      cost0.001 {'n': 25.0, 'days': 5.0, 'win': 68.0, 'be_win': 33.9, 'avg_bp': 305.5, 'day_bp': 305.5, 'pf': 4.15, 't_day': 1.51, 'pos_months': 100.0, 'worst_day': -3.9} CI 48-83%
+f2:1 own exit                      cost0.002 {'n': 25.0, 'days': 5.0, 'win': 68.0, 'be_win': 35.0, 'avg_bp': 295.5, 'day_bp': 295.5, 'pf': 3.95, 't_day': 1.46, 'pos_months': 100.0, 'worst_day': -4.0} CI 48-83%
+f2:2 own exit                      cost0.001 {'n': 25.0, 'days': 5.0, 'win': 68.0, 'be_win': 33.9, 'avg_bp': 305.5, 'day_bp': 305.5, 'pf': 4.15, 't_day': 1.51, 'pos_months': 100.0, 'worst_day': -3.9} CI 48-83%
+f2:2 own exit                      cost0.002 {'n': 25.0, 'days': 5.0, 'win': 68.0, 'be_win': 35.0, 'avg_bp': 295.5, 'day_bp': 295.5, 'pf': 3.95, 't_day': 1.46, 'pos_months': 100.0, 'worst_day': -4.0} CI 48-83%
+g2:1 own exit                      cost0.001 {'n': 22.0, 'days': 5.0, 'win': 59.1, 'be_win': 37.3, 'avg_bp': 187.1, 'day_bp': 230.9, 'pf': 2.43, 't_day': 1.34, 'pos_months': 100.0, 'worst_day': -3.5} CI 39-77%
+g2:1 own exit                      cost0.002 {'n': 22.0, 'days': 5.0, 'win': 59.1, 'be_win': 38.5, 'avg_bp': 177.1, 'day_bp': 220.9, 'pf': 2.31, 't_day': 1.28, 'pos_months': 100.0, 'worst_day': -3.6} CI 39-77%
+g2:2 own exit                      cost0.001 {'n': 22.0, 'days': 5.0, 'win': 63.6, 'be_win': 26.4, 'avg_bp': 282.8, 'day_bp': 315.1, 'pf': 4.88, 't_day': 1.77, 'pos_months': 100.0, 'worst_day': -2.7} CI 43-80%
+g2:2 own exit                      cost0.002 {'n': 22.0, 'days': 5.0, 'win': 63.6, 'be_win': 27.7, 'avg_bp': 272.8, 'day_bp': 305.1, 'pf': 4.56, 't_day': 1.71, 'pos_months': 100.0, 'worst_day': -2.8} CI 43-80%
