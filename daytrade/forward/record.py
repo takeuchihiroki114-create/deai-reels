@@ -1,12 +1,12 @@
-"""Forward (paper) record of the two frozen rules. No orders are placed.
+"""Forward (paper) record of the three frozen rules. No orders are placed.
   python3 daytrade/forward/record.py            record every finished session since START not yet logged
   python3 daytrade/forward/record.py --check D  dry run: print trades from date D on, write nothing
-Rules live in work_d/finalist.py (variant 1) and work_f2/finalist.py (variant 1) and must not be edited."""
+Rules live in work_i, work_d and work_f2 finalist.py (variant 1) and must not be edited."""
 import sys,os,json,time,urllib.request,urllib.parse,urllib.error,datetime as dt
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np,pandas as pd
 R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));F=R+'/forward';C=F+'/cache';os.makedirs(C,exist_ok=True)
-START='2026-12-28';fails=[]
+START='2026-12-28';fails=[];RULES=(('main_TP4','work_i'),('tool_TP2_nostop','work_d'),('RR11_1ATR','work_f2'))
 def get(s,q):
     for k in range(5):
         try:
@@ -48,7 +48,7 @@ def main():
     def rule(p):
         s=iu.spec_from_file_location(p,f'{R}/{p}/finalist.py');m=iu.module_from_spec(s);s.loader.exec_module(m);return m.trades(1)
     out=[]
-    for nm,p in(('tool_TP2_nostop','work_d'),('RR11_1ATR','work_f2')):
+    for nm,p in RULES:
         t=rule(p);t=t[t.date.isin(todo)].copy()
         if not len(t):continue
         t['rule']=nm;t['ret_daily']=t.ret;t['method']='daily'
@@ -64,7 +64,7 @@ def main():
     T['net10bp']=T.ret-.001;T['win']=(T.net10bp>0).astype(int);T['date']=T.date.map(lambda x:str(x)[:10])
     nk=lib.index_prev('NKD=F',todo).ret;sp=lib.index_prev('^GSPC',todo).ret
     L=pd.DataFrame({'date':[str(x)[:10] for x in todo],'futures_pct':(nk.values*100).round(2),'sp500_pct':(sp.values*100).round(2)})
-    for r in('tool_TP2_nostop','RR11_1ATR'):L['n_'+r]=[int(((T.date==x)&(T.rule==r)).sum()) for x in L.date]
+    for r,_ in RULES:L['n_'+r]=[int(((T.date==x)&(T.rule==r)).sum()) for x in L.date]
     for c in('gap','ret','ret_daily','net10bp'):T[c]=T[c].astype(float).round(5)
     print(L.to_string(index=False));print(T.to_string(index=False) if len(T) else 'no trades')
     if chk:T.to_csv(C+'/check.csv',index=False);return
@@ -73,7 +73,7 @@ def main():
     (pd.concat([pd.read_csv(logf),L]) if os.path.exists(logf) else L).to_csv(logf,index=False);summary()
 def summary():
     A=pd.read_csv(F+'/trades.csv');n=len(pd.read_csv(F+'/days.csv'));o=['# Forward record (paper, net of 0.10%)','',f'Sessions checked: {n}','','|rule|trades|days|win %|avg %|worst day %|','|---|---|---|---|---|---|']
-    for r in('tool_TP2_nostop','RR11_1ATR'):
+    for r,_ in RULES:
         x=A[A.rule==r]
         o.append(f'|{r}|0|0|-|-|-|' if not len(x) else f"|{r}|{len(x)}|{x.date.nunique()}|{x.win.mean()*100:.1f}|{x.net10bp.mean()*100:+.2f}|{x.groupby('date').net10bp.mean().min()*100:+.2f}|")
     open(F+'/SUMMARY.md','w').write('\n'.join(o)+'\n');print('\n'.join(o))
