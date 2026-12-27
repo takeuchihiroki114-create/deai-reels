@@ -1,0 +1,14 @@
+fix 仲値 slip 0.2 {'n': 251, 'days': 251, 'win': 52.6, 'tpshare': 56.3, 'timeout': 37, 'avgR': 0.054, 't_day': 1.04, 'yrs_pos': '2/3'} t_tw 1.04 winCI 46-59
+   year {2024: {'size': 97, 'mean': -0.01}, 2025: {'size': 93, 'mean': 0.135}, 2026: {'size': 61, 'mean': 0.033}}
+   entry spread pips median/p90 [0.5, 1.0]
+fix 仲値 slip 1.0 {'n': 251, 'days': 251, 'win': 50.2, 'tpshare': 56.3, 'timeout': 37, 'avgR': 0.014, 't_day': 0.27, 'yrs_pos': '1/3'} t_tw 0.27 winCI 44-56
+open 9時 slip 0.2 {'n': 89, 'days': 89, 'win': 43.8, 'tpshare': 38.7, 'timeout': 16, 'avgR': -0.186, 't_day': -1.92, 'yrs_pos': '0/3'} t_tw -1.93 winCI 34-54
+   year {2024: {'size': 41, 'mean': -0.201}, 2025: {'size': 28, 'mean': -0.157}, 2026: {'size': 20, 'mean': -0.197}}
+   entry spread pips median/p90 [1.1, 1.82]
+open 9時 slip 1.0 {'n': 89, 'days': 89, 'win': 43.8, 'tpshare': 38.7, 'timeout': 16, 'avgR': -0.226, 't_day': -2.33, 'yrs_pos': '0/3'} t_tw -2.34 winCI 34-54
+RSI A slip 0.2 {'n': 178, 'days': 82, 'win': 51.7, 'tpshare': 52.0, 'timeout': 16, 'avgR': 0.018, 't_day': -1.48, 'yrs_pos': '1/3'} t_tw 0.17 winCI 44-59
+   year {2024: {'size': 76, 'mean': 0.169}, 2025: {'size': 52, 'mean': -0.057}, 2026: {'size': 50, 'mean': -0.133}}
+RSI A slip 1.0 {'n': 178, 'days': 82, 'win': 50.0, 'tpshare': 52.0, 'timeout': 16, 'avgR': -0.029, 't_day': -1.98, 'yrs_pos': '1/3'} t_tw -0.29 winCI 43-57
+RSI B slip 0.2 {'n': 90, 'days': 45, 'win': 51.1, 'tpshare': 50.6, 'timeout': 14, 'avgR': 0.005, 't_day': -1.13, 'yrs_pos': '1/3'} t_tw 0.03 winCI 41-61
+   year {2024: {'size': 41, 'mean': 0.307}, 2025: {'size': 21, 'mean': -0.117}, 2026: {'size': 28, 'mean': -0.345}}
+RSI B slip 1.0 {'n': 90, 'days': 45, 'win': 48.9, 'tpshare': 50.6, 'timeout': 14, 'avgR': -0.043, 't_day': -1.49, 'yrs_pos': '1/3'} t_tw -0.28 winCI 39-59

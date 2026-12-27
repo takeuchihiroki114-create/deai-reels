@@ -1,0 +1,11 @@
+# FX brief (all teams)
+Goal: an FX day-trade rule at RISK:REWARD 1:1 (TP distance = SL distance), flat by 16:50 New York the same FX day, NET win rate >70% and positive average R, that survives out of sample.
+- Read src/fxlib.py. Work in fx/work_<team>/. Allowed data: fx/research only (9 pairs, 1-minute bid bars 2007-2023, calendar.parquet). NEVER open fx/SEALED or fx/raw, never download prices. SEALED = real bid/ask ticks 2024-01..2026-08; the lead scores finalists there once.
+- Splits: DESIGN 2007-2015, VALIDATE 2016-2023. Choose on design, confirm on validate. Count every configuration and give the null best-of-N (shuffle days or random entries at the same clock time, side and pair).
+- Survival: n>=200 and >=100 days in EACH half, win >70% in both, avgR>0, t_day>3, most years positive, neighbours of the parameters behave similarly. If nothing reaches 70%, report the best honest edge (avgR>0, t>3 in both halves), which is still valuable.
+- 1:1 facts: random entries win just under 50% net. 60% is excellent, 70% is extraordinary: suspect a bug or lookahead first (signal bar vs fill bar; day high/low of an unfinished day; session ranges used before the session ends; calendar Actual before release; indicator repainting).
+- Time zones: use local clocks (Europe/London, Asia/Tokyo, America/New_York conversions), never fixed UTC hours.
+- calendar.parquet: ts valid only where time_ok; `date` always valid. Actual is known only at ts. Spreads at releases are far wider than the hourly median: for entries within 5 minutes after high-impact news add 3 pips and flag it.
+- Cost is already in fxlib (measured spread by hour + 0.2 pip). Also show results with SLIP=1.0 for finalists. Distances under 5 pips are cost-dominated.
+- Machine: 4 cores/15GB shared by 3 teams: one process, <3GB, scripts about a minute. Use numba/vectorised signals; load only the columns you need.
+- Do the work yourself, no sub-agents. Deliver REPORT.md (one line per concept incl. failures) and, only if something survives, finalist.py with trades(variant) -> fxlib.run output through fxlib.load (so FX_DATA=SEALED works; column a_* exists in both), parameters frozen, max 2 variants. Final message under 300 words, honest numbers.
