@@ -71,7 +71,7 @@ function status() {
     todo }, null, 2));
 }
 
-// 今週（日曜の date から見て直前の月水金）の通常リール3本をカルーセルにまとめる
+// 今週（日曜の date から見て直前の月〜土）の投稿済み通常リールをカルーセルにまとめる
 function carousel() {
   const date = today();
   if (kindOf(date) !== 'carousel') die(`今日(${date})はカルーセルの日ではない`);

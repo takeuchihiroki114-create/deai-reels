@@ -24,15 +24,15 @@ body{width:1080px;height:1350px;background:#101418;color:#fff;font-family:'Noto 
 .cover .sub{font-size:38px;color:#9aa6b2;font-weight:700}
 .title{position:absolute;top:120px;left:0;right:0;text-align:center;font-size:52px;font-weight:900}
 .title span{background:#ff4d5e;padding:6px 26px;border-radius:14px}
-.row{position:absolute;left:60px;right:60px;display:flex;flex-direction:column;gap:14px}
-.row.ng{top:230px}.row.ok{top:640px}
+.stack{position:absolute;top:205px;left:60px;right:60px;bottom:30px;display:flex;flex-direction:column;gap:22px}
+.row{display:flex;flex-direction:column;gap:14px}
 .lab{align-self:flex-start;font-size:36px;font-weight:900;padding:6px 22px;border-radius:12px}
 .ng .lab{background:#ff4d5e}.ok .lab{background:#20c997}
-.box{background:#f2f3f5;border-radius:36px;padding:26px 28px;display:flex;flex-direction:column;gap:14px}
-.b{white-space:nowrap;font-size:32px;font-weight:700;line-height:1.45;padding:16px 24px;border-radius:28px;color:#111}
+.box{background:#f2f3f5;border-radius:36px;padding:20px 26px;display:flex;flex-direction:column;gap:12px}
+.b{white-space:nowrap;font-size:31px;font-weight:700;line-height:1.4;padding:13px 22px;border-radius:28px;color:#111}
 .her{align-self:flex-start;background:#fff;border-bottom-left-radius:8px}
 .me{align-self:flex-end;background:#7be08a;border-bottom-right-radius:8px}
-.point{position:absolute;top:1090px;left:60px;right:60px;text-align:center;font-size:44px;font-weight:700;line-height:1.5}
+.point{text-align:center;font-size:42px;font-weight:700;line-height:1.5;margin-top:6px}
 .point b{color:#5ef0b4;font-weight:900}
 .end{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:40px;text-align:center;padding:0 80px}
 .end .big{font-size:80px;font-weight:900;line-height:1.3}
@@ -49,11 +49,11 @@ const slides = [
   head(1) + `<div class="cover"><div class="sub">保存版・今週のまとめ</div><h1>マチアプで<br><em>損してる男</em>の<br>直し方${src.length}つ</h1>
     <ol>${src.map((p, i) => `<li>${i + 1}. ${plain(p.title)}</li>`).join('')}</ol><div class="sub">→ スワイプしてNG→OKを見る</div></div>`,
   ...src.map((p, i) => head(i + 2) + `<div class="title"><span>${p.title}</span></div>
-    <div class="row ng"><div class="lab">NG ✕</div><div class="box">${bubbles(p.context)}${bubbles(p.ng)}</div></div>
+    <div class="stack"><div class="row ng"><div class="lab">NG ✕</div><div class="box">${bubbles(p.context)}${bubbles(p.ng)}</div></div>
     <div class="row ok"><div class="lab">OK ◯</div><div class="box">${bubbles(p.context)}${bubbles(p.ok)}</div></div>
-    <div class="point">${p.point}</div>`),
+    <div class="point">${p.point}</div></div>`),
   head(n) + `<div class="end"><div class="big">送る前に<br><em>見返せる</em>ように</div><div class="pill">📌 保存しておく</div>
-    <div class="sub">マチアプ男子向けのNG→OKを<br>月・水・金 19時に更新中</div></div>`,
+    <div class="sub">マチアプ男子向けのNG→OKを<br>月・水・木・金 19時に更新中</div></div>`,
 ];
 
 (async () => {
