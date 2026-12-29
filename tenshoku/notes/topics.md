@@ -9,7 +9,7 @@
 - 投稿：vidIQ の social post（無料・Instagram は0クレジット）。account tenshoku.kouryaku123 = platformAccountId 40860934816884366。vidIQ 無料プランは Instagram 1アカウントまで（deai は Windsor のまま）
 
 ## 未使用（上から順に使う）
-- 退職をいきなりLINEで伝える（t005・12/31 19時 予定）
+- 退職をいきなりLINEで伝える（t005・12/31 19時 予約）
 - 職務経歴書が業務の羅列だけ
 - 面接の最後に「残業ありますか？」だけ聞く
 - 短所を聞かれて長所っぽくごまかす
