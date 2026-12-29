@@ -1,6 +1,6 @@
 # Forward record (paper, net of 0.10%)
 
-Sessions checked: 1
+Sessions checked: 2
 
 |rule|trades|days|win %|avg %|worst day %|
 |---|---|---|---|---|---|
