@@ -74,8 +74,8 @@ PlayResY: 1920
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Title,{TITLE_FONT},118,&H00F0F5F5,&H00000000,&H000A0A0A,&H96000000,1,0,0,0,100,100,0,0,1,7,4,8,40,40,170,1
-Style: Sub,{SUB_FONT},70,&H00FFFFFF,&H00000000,&H00000000,&H96000000,1,0,0,0,100,100,0,0,1,6,2,2,60,60,330,1
+Style: Title,{TITLE_FONT},150,&H00F0F5F5,&H00000000,&H000A0A0A,&H8000008C,1,0,0,0,100,100,0,0,1,8,6,8,30,30,150,1
+Style: Sub,{SUB_FONT},60,&H00FFFFFF,&H00000000,&H00000000,&H96000000,1,0,0,0,100,100,0,0,1,6,2,2,60,60,330,1
 Style: End,{TITLE_FONT},80,&H00F0F5F5,&H00000000,&H000A0A0A,&HC8000000,1,0,0,0,100,100,0,0,3,24,0,5,60,60,0,1
 
 [Events]
