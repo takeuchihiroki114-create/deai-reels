@@ -123,19 +123,19 @@ SPEAKERS = {
     "漁師の息子": (417974880, "AivisSpeech:kokuren", "aivis"),
     "漁師のじいさん": (391794336, "AivisSpeech:ろてじん（長老ボイス）", "aivis"),
     # 『仕事の八話』
-    "入居者の女性": (1431611904, "AivisSpeech:まい", "aivis"),
+    "入居者の女性": (2110072449, "AivisSpeech:かりん", "aivis"),
     "依頼人の老人": (391794336, "AivisSpeech:ろてじん（長老ボイス）", "aivis"),
-    "看護師": (1431611904, "AivisSpeech:まい", "aivis"),
-    "近所の奥さん": (1717361472, "AivisSpeech:みちのくあいり", "aivis"),
-    "依頼人の男": (2029042368, "AivisSpeech:澤原 玄二郎", "aivis"),
+    "看護師": (808373281, "AivisSpeech:ほのか", "aivis"),
+    "近所の奥さん": (808373283, "AivisSpeech:ほのか", "aivis"),
+    "依頼人の男": (1275216064, "AivisSpeech:観測症", "aivis"),
     "女の人": (2110072449, "AivisSpeech:かりん", "aivis"),
     "担当の男性": (258599616, "AivisSpeech:MarkN", "aivis"),
-    "母親": (1717361472, "AivisSpeech:みちのくあいり", "aivis"),
+    "母親": (808373283, "AivisSpeech:ほのか", "aivis"),
     "タクシーの客": (417974880, "AivisSpeech:kokuren", "aivis"),
     "刑事": (258599616, "AivisSpeech:MarkN", "aivis"),
-    "おばあさん": (1717361472, "AivisSpeech:みちのくあいり", "aivis"),
-    "電話の男": (2029042368, "AivisSpeech:澤原 玄二郎", "aivis"),
-    "母親電話": (1717361472, "AivisSpeech:みちのくあいり", "aivis"),
+    "おばあさん": (808373283, "AivisSpeech:ほのか", "aivis"),
+    "電話の男": (87094656, "AivisSpeech:立神ケイ", "aivis"),
+    "母親電話": (808373283, "AivisSpeech:ほのか", "aivis"),
     "図書館の男": (1937616896, "AivisSpeech:にせ", "aivis"),
     # 『土地の決まり五話』
     "翔太": (1937616896, "AivisSpeech:にせ", "aivis"),
@@ -178,6 +178,10 @@ HUMANIZE = True
 AIVIS_VOICE = dict(speedScale=0.80, intonationScale=1.3, tempoDynamicsScale=1.3, postPhonemeLength=0.6)
 # 数文をまとめて読ませる（前後の文を見て読むので流れが自然になる）。1回にまとめる上限
 GROUP_MAX_LINES, GROUP_MAX_CHARS = 4, 160
+# 登場人物（語り以外）の話し方：明るく弾んだ読みにならないよう、感情の強さ・緩急を語りより抑える（オーナー：「明るい感じは雰囲気が壊れる」2026-12-30）
+CHAR_VOICE = dict(speedScale=0.82, intonationScale=1.0, tempoDynamicsScale=1.05)
+# 登場人物の声を少し暗くする（きらきらした高音を抑え、低めを少し足す）。SPEAKER_FX がある人物はそちらを使う
+CHAR_DARK_FX = "equalizer=f=220:t=q:w=1:g=2,equalizer=f=3800:t=q:w=1.5:g=-3,lowpass=f=7500"
 # 台本で `剣崎{小声,ゆっくり}> ...` のように書ける話し方の指定
 MODS = {
     "ゆっくり": dict(speed=0.88),
@@ -324,9 +328,10 @@ def tts(text, speaker, cache, mods=()):
     speaker_id = SPEAKERS[speaker][0]
     aivis = SPEAKERS[speaker][2] == "aivis"
     ENGINE_URL = engine_url(speaker)
-    voice = {**VOICE, **(AIVIS_VOICE if aivis else {}), **SPEAKER_VOICE.get(speaker, {})}
+    char = CHAR_VOICE if (aivis and speaker != NARRATOR) else {}
+    voice = {**VOICE, **(AIVIS_VOICE if aivis else {}), **char, **SPEAKER_VOICE.get(speaker, {})}
     shift = PITCH_SHIFT.get(speaker, 1.0)
-    fx = SPEAKER_FX.get(speaker, "")
+    fx = SPEAKER_FX.get(speaker, CHAR_DARK_FX if speaker != NARRATOR else "")
     key = hashlib.sha1(json.dumps([text, speaker_id, voice, sorted(mods), HUMANIZE, 2, shift, ENGINE_URL]
                                   + ([fx] if fx else []),
                                   ensure_ascii=False).encode()).hexdigest()[:16]
