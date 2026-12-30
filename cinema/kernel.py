@@ -2,6 +2,8 @@
 モデル: Wan 2.2 T2V A14B（Apache-2.0）の Q4 量子化版 + 4ステップ化 LoRA（Apache-2.0）。"""
 import gc, json, os, subprocess, sys, time
 
+os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")  # 空きメモリの断片化を防ぐ（torch より先に設定）
+
 SPEC = json.loads(r'''__SPEC__''')
 HIGH = "HighNoise/Wan2.2-T2V-A14B-HighNoise-Q4_K_M.gguf"
 LOW = "LowNoise/Wan2.2-T2V-A14B-LowNoise-Q4_K_M.gguf"
@@ -9,6 +11,32 @@ LORA = "wan2.2_t2v_A14b_{}_noise_lora_rank64_lightx2v_4step_1217.safetensors"
 BASE = "Wan-AI/Wan2.2-T2V-A14B-Diffusers"
 DEV = ("cuda:0", "cuda:1")
 SIZES = {"16:9": (832, 480), "9:16": (480, 832)}
+
+
+def save_memory(pieces=8):
+    """T4（14.5GB）に収めるため、位置ごとに独立な計算（正規化・足し込み・FFN）を小分けにする。結果は変わらない。"""
+    import torch
+    from diffusers.models.transformers.transformer_wan import WanTransformerBlock
+
+    def forward(self, hidden_states, encoder_hidden_states, temb, rotary_emb):
+        x = hidden_states.clone()
+        sh, sc, g, csh, csc, cg = (self.scale_shift_table + temb.float()).chunk(6, dim=1)
+        parts = x.chunk(pieces, dim=1)  # x の一部を指す（書き込むと x が変わる）
+
+        a = self.attn1(torch.cat([(self.norm1(p.float()) * (1 + sc) + sh).type_as(p) for p in parts], dim=1),
+                       None, None, rotary_emb)
+        for p, q in zip(parts, a.chunk(pieces, dim=1)):
+            p.copy_(p.float() + q * g)
+        del a
+        a = self.attn2(torch.cat([self.norm2(p.float()).type_as(p) for p in parts], dim=1),
+                       encoder_hidden_states, None, None)
+        x += a
+        del a
+        for p in parts:
+            p.copy_(p.float() + self.ffn((self.norm3(p.float()) * (1 + csc) + csh).type_as(p)).float() * cg)
+        return x
+
+    WanTransformerBlock.forward = forward
 
 
 def load_expert(gguf_path, subfolder, lora_path, dtype):
@@ -60,6 +88,7 @@ def main():
     if n < 2:
         raise SystemExit("GPU が2枚ありません。Kaggle で T4 x2 が使える状態か確認してください。")
 
+    save_memory()
     look = SPEC.get("look", "")
     who = SPEC.get("character", "")
     embeds = encode([" ".join(x for x in (look, who, s["prompt"]) if x) for s in SPEC["shots"]])
@@ -86,7 +115,8 @@ def main():
         latents.append(pipe(prompt_embeds=e.to(DEV[0], dt), width=w, height=h, num_frames=frames,
                             num_inference_steps=4, guidance_scale=1.0, guidance_scale_2=1.0, output_type="latent",
                             generator=torch.Generator("cpu").manual_seed(s.get("seed", SPEC.get("seed", 1) + i))).frames.cpu())
-        print(f"場面{i + 1}: {time.time() - t:.0f}秒", flush=True)
+        peak = [round(torch.cuda.max_memory_allocated(d) / 2**30, 1) for d in range(n)] if "cuda" in DEV[0] else []
+        print(f"場面{i + 1}: {time.time() - t:.0f}秒 / 最大メモリGB {peak}", flush=True)
 
     # 生成が全部終わってからモデルを降ろし、空いたGPUで映像に戻す（T4 のメモリ不足を避ける）
     pipe.transformer = pipe.transformer_2 = None
