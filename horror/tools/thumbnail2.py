@@ -148,7 +148,7 @@ def main():
     ap.add_argument("--size", type=int, default=150)
     ap.add_argument("--pos", default="left", choices=["left", "center", "right"])
     ap.add_argument("--top", type=float, default=0.12, help="1行目の高さ（画面の割合）")
-    ap.add_argument("--font", default="YujiMai-Regular.ttf")
+    ap.add_argument("--font", default="ZenAntique-Regular.ttf")
     ap.add_argument("--fx", default="horror", choices=["horror", "none"], help="horror: かすれ・血のしずく・赤いにじみ・字の傾き")
     a = ap.parse_args()
     base = background(a.image).convert("RGBA")

@@ -16,7 +16,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 FONT_DIR = ROOT / "fonts"
-TITLE_FONT = "Yuji Mai"   # fonts/YujiMai-Regular.ttf（サムネと同じ筆文字）
+TITLE_FONT = "Zen Antique"   # fonts/ZenAntique-Regular.ttf（サムネと同じ古い活字）
 SUB_FONT = "IPAGothic"
 
 
