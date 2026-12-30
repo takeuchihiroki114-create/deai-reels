@@ -24,7 +24,16 @@
 
 ――――――――――
 ■ 音声
-VOICE_CREDITS
+AivisSpeech:morioki
+AivisSpeech:ほのか
+AivisSpeech:かりん
+AivisSpeech:ろてじん
+AivisSpeech:ろてじん（長老ボイス）
+AivisSpeech:観測症
+AivisSpeech:立神ケイ
+AivisSpeech:MarkN
+AivisSpeech:kokuren
+AivisSpeech:にせ
 
 ■ 写真
 Pixabay
