@@ -2,5 +2,5 @@
 
 |rule|trades|win %|avg pips|total pips|t|
 |---|---|---|---|---|---|
-|X1_EURUSD_short|1|100.0|+3.76|+3.8|-|
-|X2_USDJPY_gotobi|0|-|-|-|-|
+|X1_EURUSD_short|2|100.0|+2.05|+4.1|-|
+|X2_USDJPY_gotobi|1|100.0|+8.10|+8.1|-|
