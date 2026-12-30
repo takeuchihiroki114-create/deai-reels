@@ -31,7 +31,7 @@ AIVIS = os.environ.get("AIVIS_URL", "http://127.0.0.1:10101")   # AivisSpeech �
 # 話者（台本での名前 → スタイルID、クレジット表記、エンジン）
 # 標準（オーナー決定）：語り＝AivisSpeech 阿井田 茂（Calm）、ほかの人物＝TANAKA など。VOICEVOX の声も残してある
 SPEAKERS = {
-    "語り": (1310138977, "AivisSpeech:阿井田 茂", "aivis"),   # オーナー決定（2026-12 人気チャンネル風の聞き比べの1番）。前は VOICEVOX 夜語トバリ 118
+    "語り": (497929760, "AivisSpeech:morioki", "aivis"),   # オーナー決定（2026-12-30 女性の声の聞き比べで2番）。前は 阿井田 茂 Calm 1310138977（`阿井田>` で使える）
     "トバリ": (118, "VOICEVOX:夜語トバリ", "voicevox"),
     "阿井田": (1310138977, "AivisSpeech:阿井田 茂", "aivis"),
     "管理人": (1628969216, "AivisSpeech:TANAKA", "aivis"),
@@ -126,16 +126,16 @@ SPEAKERS = {
     "入居者の女性": (1431611904, "AivisSpeech:まい", "aivis"),
     "依頼人の老人": (391794336, "AivisSpeech:ろてじん（長老ボイス）", "aivis"),
     "看護師": (1431611904, "AivisSpeech:まい", "aivis"),
-    "近所の奥さん": (497929760, "AivisSpeech:morioki", "aivis"),
+    "近所の奥さん": (1717361472, "AivisSpeech:みちのくあいり", "aivis"),
     "依頼人の男": (2029042368, "AivisSpeech:澤原 玄二郎", "aivis"),
-    "女の人": (497929760, "AivisSpeech:morioki", "aivis"),
+    "女の人": (2110072449, "AivisSpeech:かりん", "aivis"),
     "担当の男性": (258599616, "AivisSpeech:MarkN", "aivis"),
-    "母親": (497929760, "AivisSpeech:morioki", "aivis"),
+    "母親": (1717361472, "AivisSpeech:みちのくあいり", "aivis"),
     "タクシーの客": (417974880, "AivisSpeech:kokuren", "aivis"),
     "刑事": (258599616, "AivisSpeech:MarkN", "aivis"),
-    "おばあさん": (497929760, "AivisSpeech:morioki", "aivis"),
+    "おばあさん": (1717361472, "AivisSpeech:みちのくあいり", "aivis"),
     "電話の男": (2029042368, "AivisSpeech:澤原 玄二郎", "aivis"),
-    "母親電話": (497929760, "AivisSpeech:morioki", "aivis"),
+    "母親電話": (1717361472, "AivisSpeech:みちのくあいり", "aivis"),
     "図書館の男": (1937616896, "AivisSpeech:にせ", "aivis"),
     # 『土地の決まり五話』
     "翔太": (1937616896, "AivisSpeech:にせ", "aivis"),
