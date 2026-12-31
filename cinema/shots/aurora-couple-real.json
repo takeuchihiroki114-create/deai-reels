@@ -1,0 +1,11 @@
+{
+  "name": "aurora-couple-real",
+  "aspect": "9:16",
+  "seed": 71,
+  "look": "Photorealistic live-action footage shot on a full-frame cinema camera with a fast 35mm lens at night, natural skin texture, real fabric detail, subtle sensor grain, restrained true-to-life colour, not illustrated, not glossy. Dark blue-black sky with very fine pinpoint stars of uneven brightness, a soft pale green aurora curtain drifting slowly, faint green light on the snow. Clear sky without meteors.",
+  "character": "A fictional adult Japanese couple in their late twenties holding gloved hands: a man in a matte navy hooded down parka without a belt, charcoal knit scarf, black trousers and snow boots; a woman with shoulder-length dark hair in a cream knee-length down coat without a belt, white knit hat, beige scarf and snow boots.",
+  "shots": [
+    {"seconds": 5, "prompt": "Medium-wide shot from the front, camera gliding slowly backward. The couple walks toward the camera through ankle-deep snow at a relaxed pace, looking up at the sky and then smiling at each other, breath misting in the cold, small spruce trees and the aurora softly behind them."},
+    {"seconds": 5, "prompt": "Extreme wide shot from far behind, static tripod. The couple are two small figures walking away hand in hand across a vast snowfield toward a low line of small spruce trees, leaving footprints, the starry sky and calm aurora filling the upper three quarters of the frame."}
+  ]
+}
