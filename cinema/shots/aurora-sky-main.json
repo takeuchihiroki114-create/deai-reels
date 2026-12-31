@@ -1,0 +1,11 @@
+{
+  "name": "aurora-sky-main",
+  "aspect": "9:16",
+  "seed": 88,
+  "look": "Photorealistic live-action night footage, ultra-wide 14mm lens on a locked tripod, the camera does not move. The night sky is the main subject and fills the upper three quarters of the frame. Thousands of tiny fine pinpoint stars, mostly faint with a few brighter, fixed in place. One broad translucent pale green aurora curtain with soft vertical rays, almost motionless like a still photograph, only its brightness breathing faintly. Dim natural exposure lit only by the sky, dark snow with a faint green sheen, restrained colour, subtle sensor grain.",
+  "character": "Two very small distant adult figures in dark navy and cream winter down coats, seen from behind, holding hands, each only a tiny fraction of the frame height, dimly lit.",
+  "shots": [
+    {"seconds": 5, "prompt": "Extreme wide shot. In the lower part of the frame the two tiny figures walk slowly away across a huge open snowfield, their heads well below a distant low dark line of spruce trees, a thin trail of footprints behind them. The immense starry sky and quiet aurora tower above."},
+    {"seconds": 5, "prompt": "Even wider shot from a slightly raised viewpoint. The two tiny figures continue walking slowly on the vast dark snowfield, far below the distant low treeline, almost lost in the landscape. The immense starry sky and quiet aurora dominate the frame."}
+  ]
+}
