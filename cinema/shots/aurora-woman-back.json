@@ -1,0 +1,17 @@
+{
+  "name": "aurora-woman-back",
+  "aspect": "9:16",
+  "seed": 88,
+  "look": "Photorealistic live-action night footage, ultra-wide 14mm view, perfectly static framing. The night sky is the main subject and fills the upper three quarters of the frame. Thousands of tiny fine pinpoint stars, mostly faint with a few brighter, fixed in place. One broad translucent pale green aurora curtain with soft vertical rays, almost motionless like a still photograph, only its brightness breathing faintly. Dim natural exposure lit only by the sky, dark snow with a faint green sheen, restrained colour, subtle sensor grain.",
+  "character": "One solitary young adult woman with empty hands, the only person and only object on the snow, her back turned squarely to the viewer so that only the back of her white knit hat, long dark hair and cream winter down coat are visible, dark trousers, snow boots. She is a very small distant figure in the center of the frame, dimly lit.",
+  "shots": [
+    {
+      "seconds": 5,
+      "prompt": "Extreme wide shot from directly behind her. In the center of the lower frame the tiny woman walks straight away from the viewer toward the horizon across an empty open snowfield, leaving a single line of footprints that leads from the foreground to her. A distant low dark line of spruce trees. The immense starry sky and quiet aurora tower above."
+    },
+    {
+      "seconds": 5,
+      "prompt": "Even wider shot from directly behind her and much farther away. The tiny lone woman keeps walking straight away toward the horizon, a small dot at the end of a long line of footprints on the empty dark snowfield, a distant low dark treeline ahead. The immense starry sky and quiet aurora dominate the frame."
+    }
+  ]
+}
