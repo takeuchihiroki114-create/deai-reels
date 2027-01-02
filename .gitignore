@@ -1,2 +1,5 @@
 build/
 node_modules/
+samples/*/tmp/
+samples/*/c*.jpg
+samples/*/c*.mp4
