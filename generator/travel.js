@@ -23,7 +23,7 @@ html,body{width:${W}px;height:${H}px;background:transparent;font-family:'IPAGoth
 .shade{position:absolute;left:0;right:0;height:720px}
 .shade.top{top:0;background:linear-gradient(rgba(0,0,0,.55),rgba(0,0,0,0))}
 .shade.bot{bottom:0;background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.6))}
-.acc{position:absolute;top:90px;width:100%;text-align:center;font-size:32px;opacity:.85;letter-spacing:1px}
+.acc{position:absolute;top:90px;font-family:'IPAGothic',sans-serif;width:100%;text-align:center;font-size:32px;opacity:.85;letter-spacing:1px}
 .tag{position:absolute;top:150px;width:100%;text-align:center}
 .tag span{display:inline-block;background:#fff;color:#1b2a44;font-weight:bold;font-size:38px;padding:10px 26px;border-radius:40px}
 .big{position:absolute;left:60px;right:60px;text-align:center;font-weight:bold;line-height:1.35;text-shadow:0 4px 18px rgba(0,0,0,.7)}

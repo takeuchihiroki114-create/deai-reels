@@ -3,10 +3,53 @@
   "kw": "山形 銀山温泉",
   "bgm": "../../music/lofi.mp3",
   "scenes": [
-    { "type": "hook", "src": "c1.jpg", "d": 3.0, "text": "冬に行くなら<br><em>銀山温泉</em>", "sub": "山形県尾花沢市" },
-    { "type": "point", "src": "c2.jpg", "d": 3.5, "num": "1", "text": "川沿いに並ぶ<br>木造の旅館", "sub": "大正ロマンの街なみ" },
-    { "type": "point", "src": "c3.jpg", "d": 3.5, "num": "2", "text": "夕方から<br>ガス灯がともる", "sub": "雪景色との組み合わせが人気" },
-    { "type": "point", "src": "c4.jpg", "d": 3.5, "num": "3", "text": "歩きやすい靴で", "sub": "雪道は滑りやすいので注意" },
-    { "type": "cta", "src": "c5.jpg", "d": 3.0, "text": "冬の東北、<br><em>ここから</em>", "cta": "📌 保存して旅の計画に" }
+    {
+      "type": "hook",
+      "src": "c4.mp4",
+      "d": 3.0,
+      "text": "冬に行くなら<br><em>銀山温泉</em>",
+      "sub": "山形県尾花沢市",
+      "start": 0,
+      "credit": "Video: Natallia Vlasenko / Pexels"
+    },
+    {
+      "type": "point",
+      "src": "c2.mp4",
+      "d": 3.3,
+      "num": "1",
+      "text": "川沿いに並ぶ<br>木造の旅館",
+      "sub": "大正ロマンの街なみ",
+      "start": 0,
+      "credit": "Video: Feyza Topal / Pexels"
+    },
+    {
+      "type": "point",
+      "src": "c3.mp4",
+      "d": 3.5,
+      "num": "2",
+      "text": "夕方から<br>ガス灯がともる",
+      "sub": "雪景色との組み合わせが人気",
+      "start": 2,
+      "credit": "Video: Evgenij Mikhailov / Pexels"
+    },
+    {
+      "type": "point",
+      "src": "c1.mp4",
+      "d": 3.5,
+      "num": "3",
+      "text": "歩きやすい靴で",
+      "sub": "雪道は滑りやすいので注意",
+      "start": 2,
+      "credit": "Video: Andrey Denin / Pexels"
+    },
+    {
+      "type": "cta",
+      "src": "c4.mp4",
+      "d": 3.0,
+      "text": "冬の東北、<br><em>ここから</em>",
+      "cta": "📌 保存して旅の計画に",
+      "start": 9,
+      "credit": "Video: Natallia Vlasenko / Pexels"
+    }
   ]
 }
