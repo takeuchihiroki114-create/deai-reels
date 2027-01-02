@@ -125,6 +125,15 @@
 - **使う道具とクレジットの残り**：vidIQ（月 150 クレジット。分析 1 回 5）と TubeAlfred は回数に限りがあるので、大事な見直しに使う。数を多く調べるのは YouTube Data API（無料）が使えるようになったらそちらで行う
 - 煽りや嘘の数字（「閲覧注意・99%が泣いた」など）は使わない
 
+## YouTube への投稿（2027-01-02〜 vidIQ で投稿）
+
+- **投稿は vidIQ で行う（オーナー決定）**：Hermoso の `post_to_youtube` は、確認画面が出ないまま自動でキャンセルされ続けたため（2026-12-31〜2027-01-02 に9回）使わない
+- 手順：`vidiq_video_upload`（公開 URL から。299MB まで）→ サムネは `vidiq_upload_image` → `vidiq_social_post_draft_create`（YouTube・`privacyStatus: public`＋`publishAt`・categoryId 24・`containsSyntheticMedia: true`）→ **オーナーに見せて OK をもらってから** `vidiq_social_post_publish` → `vidiq_social_post_status` で URL を確かめる
+- `vidiq_social_post_draft_update` で一部だけ変えると予約時刻が消えることがある。直したあとは `publishAt` と `privacyStatus` も一緒に送り、`scheduledFor` を確かめる
+- **AI の声を使っているので「加工または合成されたコンテンツ」を申告する（オーナー決定・2027-01-02）**
+- 無料プランは **1日3本まで**（太平洋時間の0時＝日本時間17時に戻る）。4本以上あるときは分けて出す。予約時刻は関係なく、publish した日に数える
+- 投稿は無料（クレジットを使うのは X だけ）
+
 ## サムネイル
 
 - 1280x720
