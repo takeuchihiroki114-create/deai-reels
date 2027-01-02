@@ -1,0 +1,12 @@
+{
+  "account": "tohoku.sample",
+  "kw": "山形 銀山温泉",
+  "bgm": "../../music/lofi.mp3",
+  "scenes": [
+    { "type": "hook", "src": "canva_2.jpg", "d": 3.0, "text": "冬に行くなら<br><em>銀山温泉</em>", "sub": "山形県尾花沢市" },
+    { "type": "point", "src": "canva_3.jpg", "d": 3.5, "num": "1", "text": "川沿いに並ぶ<br>木造の旅館", "sub": "大正ロマンの街なみ" },
+    { "type": "point", "src": "canva_1.jpg", "d": 3.5, "num": "2", "text": "夕方から<br>ガス灯がともる", "sub": "雪景色との組み合わせが人気" },
+    { "type": "point", "src": "canva_4.jpg", "d": 3.5, "num": "3", "text": "歩きやすい靴で", "sub": "雪道は滑りやすいので注意" },
+    { "type": "cta", "src": "canva_5.jpg", "d": 3.5, "text": "冬の東北、<br><em>ここから</em>", "cta": "📌 保存して旅の計画に" }
+  ]
+}

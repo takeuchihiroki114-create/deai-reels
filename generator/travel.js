@@ -13,7 +13,7 @@ if (!fs.existsSync(specPath)) { console.error('usage: node generator/travel.js <
 const spec = JSON.parse(fs.readFileSync(specPath, 'utf8'));
 const dir = path.dirname(specPath);
 const tmp = path.join(dir, 'tmp'); fs.mkdirSync(tmp, { recursive: true });
-const frames = path.join(dir, 'frames'); fs.mkdirSync(frames, { recursive: true });
+const frames = path.join(dir, 'frames_' + path.basename(specPath, '.json')); fs.mkdirSync(frames, { recursive: true });
 const W = 1080, H = 1920, FPS = 30, FADE = 0.4;
 const ff = (args) => execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...args], { stdio: 'inherit' });
 
@@ -77,7 +77,7 @@ function overlay(s, i) {
   const list = path.join(tmp, 'list.txt');
   fs.writeFileSync(list, parts.map(x => `file '${x}'`).join('\n'));
   const total = spec.scenes.reduce((a, s) => a + s.d, 0);
-  const out = path.join(dir, 'out.mp4');
+  const out = path.join(dir, path.basename(specPath, '.json') + '.mp4');
   const bgm = spec.bgm ? path.resolve(path.dirname(specPath), spec.bgm) : null;
   ff(['-f', 'concat', '-safe', '0', '-i', list,
     ...(bgm ? ['-i', bgm, '-filter_complex', `[1:a]atrim=0:${total},afade=t=in:d=0.5,afade=t=out:st=${total - 1.2}:d=1.2,volume=0.8[a]`, '-map', '0:v', '-map', '[a]'] : []),
