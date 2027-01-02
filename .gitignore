@@ -3,3 +3,4 @@ node_modules/
 samples/*/tmp/
 samples/*/c*.jpg
 samples/*/c*.mp4
+samples/*/canva_*.jpg
